@@ -1,0 +1,2414 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام تحليل نتائج الطلاب - ثانوية الريان ببريدة - مسارات</title>
+
+  <!-- خط Cairo العربي من Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- مكتبة Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+          colors: {
+            moe: {
+              DEFAULT: '#0f5c4d',
+              dark: '#0a3f35',
+              light: '#e6f4f1'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- مكتبة SheetJS لقراءة وتصدير ملفات Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- مكتبة Chart.js للرسوم البيانية -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    * {
+      font-family: 'Cairo', sans-serif;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* شعار الوزارة */
+    .logo-box {
+      width: 68px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 4px auto;
+    }
+    .logo-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* حاوية كل صفحة تقرير */
+    .sheet-page {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      padding: 16px 18px 14px 18px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* جداول التقارير */
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+    .report-table th,
+    .report-table td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 3px;
+      text-align: center;
+      vertical-align: middle;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .report-table thead th {
+      background-color: #0f5c4d;
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .report-table tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    /* ألوان التقديرات (Heatmap) */
+    .grade-excellent {
+      background-color: #dcfce7 !important;
+      color: #166534 !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .grade-verygood {
+      background-color: #e0f2fe !important;
+      color: #075985 !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .grade-good {
+      background-color: #fef9c3 !important;
+      color: #854d0e !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .grade-pass {
+      background-color: #ffedd5 !important;
+      color: #9a3412 !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .grade-weak {
+      background-color: #fee2e2 !important;
+      color: #991b1b !important;
+      font-weight: 700;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* جدول إحصائيات الفصول */
+    .stats-table th.subject-col,
+    .stats-table td.subject-col {
+      font-size: 12px;
+      text-align: right;
+      padding-right: 8px;
+      font-weight: 700;
+    }
+    .stats-table th.count-col,
+    .stats-table td.count-col {
+      width: 48px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 2px;
+      border-left: 1px solid #cbd5e1;
+      border-right: 1px solid #cbd5e1;
+    }
+    .stats-num {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.1;
+      display: inline-block;
+    }
+    .stats-pct {
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0.92;
+      margin-right: 3px;
+      display: inline-block;
+    }
+
+    /* جدول الطلاب الأوائل بارتفاع موحد */
+    .top-table tbody tr {
+      height: 30px;
+    }
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1;
+      margin: 0 auto;
+    }
+    .rank-1 {
+      background-color: #facc15;
+      color: #713f12;
+      border: 1px solid #ca8a04;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rank-2 {
+      background-color: #e2e8f0;
+      color: #334155;
+      border: 1px solid #94a3b8;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .rank-3 {
+      background-color: #fdba74;
+      color: #7c2d12;
+      border: 1px solid #ea580c;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    /* حاويات الرسوم البيانية */
+    .chart-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 225px;
+    }
+    .chart-print-img {
+      display: none;
+      width: 100%;
+      height: auto;
+      max-height: 230px;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+
+    /* الكليشة والتذييل الرسمي */
+    .official-header {
+      border-bottom: 2px solid #0f5c4d;
+      padding: 4px 6px 8px 6px;
+      margin-bottom: 10px;
+    }
+    .official-footer {
+      margin-top: auto;
+      padding-top: 24px;
+    }
+    .footer-sign-row {
+      border-top: 2px solid #0f5c4d;
+      padding-top: 8px;
+    }
+    .footer-copyright {
+      border-top: 1px solid #e2e8f0;
+      margin-top: 8px;
+      padding-top: 5px;
+      text-align: center;
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    /* قواعد الطباعة الطولية A4 Portrait */
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+
+    @media print {
+      html,
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print,
+      header,
+      nav,
+      #statusBanner,
+      #emptyState,
+      #clearModal,
+      #settingsModal {
+        display: none !important;
+        visibility: hidden !important;
+      }
+
+      .print-container,
+      .overflow-x-auto,
+      .table-wrapper,
+      .tab-panel,
+      main,
+      div {
+        overflow: visible !important;
+        max-height: none !important;
+      }
+
+      .print-container,
+      .tab-panel,
+      main {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+
+      .tab-panel.hidden {
+        display: none !important;
+      }
+
+      .sheet-page {
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 1.5mm 1.5mm 0 1.5mm !important;
+        min-height: 277mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        page-break-after: always !important;
+        break-after: page !important;
+      }
+      .sheet-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      .official-header {
+        padding: 0 2px 5px 2px !important;
+        margin-bottom: 6px !important;
+      }
+
+      .logo-box {
+        width: 56px !important;
+        height: 44px !important;
+      }
+
+      /* ضغط ارتفاع الصفوف لكشفي الدرجات والتقديرات ليتسع 34 طالباً في صفحة واحدة */
+      .scores-table th,
+      .scores-table td {
+        padding: 1px 1.5px !important;
+        font-size: 8.4px !important;
+        line-height: 1.06 !important;
+      }
+      .scores-table td.name-col {
+        font-size: 8.4px !important;
+      }
+
+      .grades-table th,
+      .grades-table td {
+        padding: 2px 1.5px !important;
+        font-size: 8.4px !important;
+        line-height: 1.15 !important;
+      }
+
+      .weak-table th,
+      .weak-table td {
+        padding: 3px 3px !important;
+        font-size: 9.5px !important;
+      }
+
+      .stats-table th.subject-col,
+      .stats-table td.subject-col {
+        font-size: 11px !important;
+      }
+      .stats-table th.count-col,
+      .stats-table td.count-col {
+        width: 44px !important;
+        font-size: 11.5px !important;
+      }
+      .stats-num {
+        font-size: 14px !important;
+      }
+      .stats-pct {
+        font-size: 10px !important;
+      }
+
+      .top-table tbody tr {
+        height: 24px !important;
+      }
+      .top-table th,
+      .top-table td {
+        padding: 2px 3px !important;
+        font-size: 10px !important;
+      }
+
+      /* إظهار صور الرسوم البيانية عالية الدقة بدلاً من canvas في الطباعة */
+      .chart-card {
+        padding: 6px 10px !important;
+        margin-bottom: 8px !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .chart-wrapper {
+        height: auto !important;
+      }
+      .chart-wrapper canvas {
+        display: none !important;
+      }
+      .chart-print-img {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+
+      .official-footer {
+        margin-top: auto !important;
+        padding-top: 24px !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-cairo antialiased">
+
+  <!-- الشريط العلوي للتحكم (مخفي عند الطباعة) -->
+  <header class="no-print bg-moe text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="appHeaderTitle" class="text-base sm:text-lg font-extrabold leading-tight">نظام تحليل نتائج الطلاب - ثانوية الريان ببريدة - مسارات</h1>
+          <p class="text-[13px] text-emerald-100">برمجية إهداء من أخيكم / عبدالرحمن بن عبدالعزيز التلال</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- زر استيراد ملف إكسل -->
+        <label for="excelFileInput" class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          استيراد ملف إكسل
+        </label>
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" />
+
+        <!-- زر تغيير الشعار -->
+        <label for="logoFileInput" class="cursor-pointer bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          تغيير الشعار
+        </label>
+        <input type="file" id="logoFileInput" accept="image/*" class="hidden" />
+
+        <!-- زر حذف الشعار -->
+        <button id="removeLogoBtn" type="button" title="حذف الشعار" class="bg-red-500/80 hover:bg-red-600 text-white font-bold text-xs sm:text-sm p-2 rounded-lg transition flex items-center justify-center">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+
+        <!-- زر إعدادات المدرسة -->
+        <button id="openSettingsModalBtn" type="button" class="bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          إعدادات المدرسة
+        </button>
+
+        <!-- زر مسح البيانات -->
+        <button id="openClearModalBtn" type="button" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          مسح البيانات
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 py-4">
+
+    <!-- صندوق الرسائل التشخيصية -->
+    <div id="statusBanner" class="no-print hidden mb-4 rounded-xl px-4 py-3 text-sm font-bold border flex items-center justify-between gap-2">
+      <span id="statusBannerText"></span>
+      <button type="button" id="closeStatusBtn" class="text-current opacity-70 hover:opacity-100 text-lg leading-none">&times;</button>
+    </div>
+
+    <!-- الحالة الفارغة قبل رفع الملف -->
+    <div id="emptyState" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-8 sm:p-12 text-center">
+      <div class="w-16 h-16 rounded-2xl bg-moe-light text-moe mx-auto flex items-center justify-center mb-4">
+        <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-800 mb-2">مرحباً بك في نظام تحليل نتائج الطلاب</h2>
+      <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6">
+        قم باستيراد ملف إكسل نظام نور (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span> أو <span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) لتوليد التقارير الستة والرسوم البيانية فوراً مع حفظ البيانات محلياً في متصفحك.
+      </p>
+      <label for="excelFileInput" class="inline-flex cursor-pointer bg-moe hover:bg-moe-dark text-white font-bold px-6 py-3 rounded-xl shadow transition items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        اختر ملف إكسل للبدء
+      </label>
+    </div>
+
+    <!-- لوحة التحكم والتقارير -->
+    <div id="dashboardContainer" class="hidden">
+
+      <!-- شريط التحكم العلوي -->
+      <div class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-1.5">
+            <label for="weakThresholdInput" class="text-xs font-bold text-slate-700 whitespace-nowrap">سقف الطالب الضعيف (%):</label>
+            <input type="number" id="weakThresholdInput" min="1" max="99" value="60" class="w-16 border border-slate-300 rounded px-2 py-1 text-center font-extrabold text-sm text-moe focus:outline-none focus:ring-2 focus:ring-moe" />
+          </div>
+          <div id="criteriaNote" class="text-[11px] font-semibold text-moe-dark bg-moe-light border border-emerald-200 rounded-lg px-3 py-1.5">
+            معايير التقدير: ممتاز (90%+) | جيد جداً (80-89.9%) | جيد (70-79.9%) | مقبول (60-69.9%) | ضعيف (أقل من 60%)
+          </div>
+          <span id="reportTypeBadge" class="text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300 rounded-lg px-2.5 py-1.5">
+            إشعار الفترة الثانية
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="printCurrentReportBtn" type="button" class="bg-moe hover:bg-moe-dark text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            طباعة التقرير الحالي (A4)
+          </button>
+
+          <button id="exportExcelBtn" type="button" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs sm:text-sm px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            تصدير إلى Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- بطاقات المؤشرات السريعة (KPIs) -->
+      <div class="no-print grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">إجمالي الطلاب</p>
+            <p id="kpiTotalStudents" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">عدد الفصول</p>
+            <p id="kpiTotalClasses" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">عدد المواد</p>
+            <p id="kpiTotalSubjects" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">نسبة الإتقان العامة</p>
+            <p id="kpiPassRate" class="text-2xl font-extrabold text-emerald-700 mt-0.5">0%</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-500">طلاب لديهم ضعف</p>
+            <p id="kpiWeakStudents" class="text-2xl font-extrabold text-red-600 mt-0.5">0</p>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- شريط التبويبات الستة -->
+      <nav class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
+        <button type="button" data-tab="tab-classes-scores" class="tab-btn active-tab bg-moe text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
+          1. الفصول (بالدرجات)
+        </button>
+        <button type="button" data-tab="tab-classes-grades" class="tab-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
+          2. الفصول (بالتقديرات)
+        </button>
+        <button type="button" data-tab="tab-weak" class="tab-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
+          3. الطلاب الضعاف
+        </button>
+        <button type="button" data-tab="tab-stats" class="tab-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
+          4. إحصائيات الفصول
+        </button>
+        <button type="button" data-tab="tab-charts" class="tab-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
+          5. الرسوم البيانية
+        </button>
+        <button type="button" data-tab="tab-top" class="tab-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
+          6. الطلاب الأوائل
+        </button>
+      </nav>
+
+      <!-- حاويات التقارير الستة -->
+      <div class="print-container">
+        <section id="tab-classes-scores" class="tab-panel"></section>
+        <section id="tab-classes-grades" class="tab-panel hidden"></section>
+        <section id="tab-weak" class="tab-panel hidden">
+          <!-- شريط تصفية المادة لتقرير الطلاب الضعاف (مخفي عند الطباعة) -->
+          <div class="no-print bg-white rounded-xl border border-slate-200 p-3 mb-4 flex flex-wrap items-center gap-2">
+            <label for="weakSubjectFilter" class="text-xs font-bold text-slate-700">تصفية حسب المادة:</label>
+            <select id="weakSubjectFilter" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-bold text-moe focus:outline-none focus:ring-2 focus:ring-moe">
+              <option value="ALL">جميع المواد التي بها ضعف</option>
+            </select>
+          </div>
+          <div id="weakReportContent"></div>
+        </section>
+        <section id="tab-stats" class="tab-panel hidden"></section>
+        <section id="tab-charts" class="tab-panel hidden"></section>
+        <section id="tab-top" class="tab-panel hidden"></section>
+      </div>
+    </div>
+  </main>
+
+  <!-- نافذة إعدادات المدرسة (Modal) -->
+  <div id="settingsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="bg-moe text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-base">إعدادات المدرسة والكليشة</h3>
+        <button type="button" id="closeSettingsModalBtn" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="settingEduAdmin" class="block text-xs font-bold text-slate-700 mb-1">الإدارة التعليمية</label>
+          <input type="text" id="settingEduAdmin" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-moe" placeholder="مثال: الإدارة العامة للتعليم بمنطقة القصيم" />
+        </div>
+        <div>
+          <label for="settingSchoolName" class="block text-xs font-bold text-slate-700 mb-1">اسم المدرسة</label>
+          <input type="text" id="settingSchoolName" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-moe" />
+        </div>
+        <div>
+          <label for="settingCounselorName" class="block text-xs font-bold text-slate-700 mb-1">اسم الموجه الطلابي</label>
+          <input type="text" id="settingCounselorName" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-moe" />
+        </div>
+        <div>
+          <label for="settingPrincipalName" class="block text-xs font-bold text-slate-700 mb-1">اسم مدير المدرسة</label>
+          <input type="text" id="settingPrincipalName" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-moe" />
+        </div>
+      </div>
+      <div class="bg-slate-50 px-5 py-3 flex items-center justify-end gap-2 border-t border-slate-200">
+        <button type="button" id="cancelSettingsBtn" class="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition">إلغاء</button>
+        <button type="button" id="saveSettingsBtn" class="px-5 py-2 rounded-lg text-sm font-bold bg-moe hover:bg-moe-dark text-white transition">حفظ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة تأكيد مسح البيانات (Modal) -->
+  <div id="clearModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden">
+      <div class="bg-red-600 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-extrabold text-base">تأكيد مسح البيانات</h3>
+        <button type="button" id="closeClearModalBtn" class="text-white/80 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="p-5">
+        <p class="text-sm font-semibold text-slate-700 leading-relaxed">
+          هل أنت متأكد من مسح بيانات الطلاب المحفوظة محلياً؟ لن يتم حذف شعار الوزارة أو إعدادات المدرسة.
+        </p>
+      </div>
+      <div class="bg-slate-50 px-5 py-3 flex items-center justify-end gap-2 border-t border-slate-200">
+        <button type="button" id="cancelClearBtn" class="px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-200 transition">إلغاء</button>
+        <button type="button" id="confirmClearBtn" class="px-5 py-2 rounded-lg text-sm font-bold bg-red-600 hover:bg-red-700 text-white transition">نعم، مسح البيانات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- جميع أكواد JavaScript -->
+  <script>
+    const STORAGE_KEYS = {
+      data: 'alryan_results_data',
+      logo: 'alryan_logo',
+      threshold: 'alryan_threshold',
+      settings: 'alryan_school_settings',
+      reportType: 'alryan_report_type'
+    };
+
+    const DEFAULT_SETTINGS = {
+      eduAdmin: 'الإدارة العامة للتعليم بمنطقة القصيم',
+      schoolName: 'ثانوية الريان ببريدة - مسارات',
+      counselorName: 'عبدالرحمن بن عبدالعزيز التلال',
+      principalName: 'ياسر بن عبدالعزيز الفراج'
+    };
+
+    const DEFAULT_META = {
+      academicYear: 'العام الدراسي 1447-1448هـ',
+      term: 'الفصل الدراسي الأول',
+      period: 'إشعار الفترة الثانية',
+      gradeLabel: 'الأول الثانوي'
+    };
+
+    const appState = {
+      students: [],
+      subjects: [],
+      classes: [],
+      threshold: 60,
+      logoDataUrl: '',
+      settings: { ...DEFAULT_SETTINGS },
+      meta: { ...DEFAULT_META },
+      reportType: 'period', // 'period' | 'semester'
+      activeTab: 'tab-classes-scores',
+      weakFilter: 'ALL',
+      chartInstances: []
+    };
+
+    /* ================= دوال مساعدة للنصوص والمواد ================= */
+    function cleanSubjectName(name) {
+      return String(name || '')
+        .replace(/^\*/, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function shortenSubjectName(name) {
+      const clean = cleanSubjectName(name);
+      const map = [
+        { key: 'القرآن الكريم والتفسير', val: 'قرآن وتفسير' },
+        { key: 'التربية الصحية والبدنية', val: 'تربية بدنية' },
+        { key: 'اللغة الإنجليزية', val: 'إنجليزي' },
+        { key: 'اللغة الانجليزية', val: 'إنجليزي' },
+        { key: 'الكفايات اللغوية', val: 'كفايات لغوية' },
+        { key: 'التقنية الرقمية', val: 'تقنية رقمية' },
+        { key: 'التفكير الناقد', val: 'تفكير ناقد' },
+        { key: 'الدراسات الاجتماعية', val: 'اجتماعيات' },
+        { key: 'التربية المهنية', val: 'مهنية' },
+        { key: 'المهارات الحياتية والأسرية', val: 'مهارات حياتية' },
+        { key: 'المهارات الرقمية', val: 'مهارات رقمية' }
+      ];
+      for (const item of map) {
+        if (clean.includes(item.key)) return item.val;
+      }
+      return clean;
+    }
+
+    function normalizeClassLabel(gradeStr, classNumStr) {
+      const g = String(gradeStr || '').trim();
+      let shortGrade = 'أول';
+      if (g.includes('الثاني') || g.includes('ثاني')) shortGrade = 'ثاني';
+      else if (g.includes('الثالث') || g.includes('ثالث')) shortGrade = 'ثالث';
+      else if (g.includes('الأول') || g.includes('أول')) shortGrade = 'أول';
+      else if (g) shortGrade = g.split(' ')[0];
+
+      const num = String(classNumStr || '1').replace(/[^0-9]/g, '') || '1';
+      return `${shortGrade}/${num}`;
+    }
+
+    function getGradeInfo(percent, threshold = appState.threshold) {
+      if (percent < threshold) {
+        return { key: 'weak', label: 'ضعيف', className: 'grade-weak' };
+      }
+      if (percent >= 90) {
+        return { key: 'excellent', label: 'ممتاز', className: 'grade-excellent' };
+      }
+      if (percent >= 80) {
+        return { key: 'verygood', label: 'جيد جداً', className: 'grade-verygood' };
+      }
+      if (percent >= 70) {
+        return { key: 'good', label: 'جيد', className: 'grade-good' };
+      }
+      return { key: 'pass', label: 'مقبول', className: 'grade-pass' };
+    }
+
+    function showStatus(message, type = 'info') {
+      const banner = document.getElementById('statusBanner');
+      const textEl = document.getElementById('statusBannerText');
+      if (!banner || !textEl) return;
+
+      banner.className = 'no-print mb-4 rounded-xl px-4 py-3 text-sm font-bold border flex items-center justify-between gap-2';
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-300');
+      } else if (type === 'error') {
+        banner.classList.add('bg-red-50', 'text-red-800', 'border-red-300');
+      } else {
+        banner.classList.add('bg-sky-50', 'text-sky-800', 'border-sky-300');
+      }
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+    }
+
+    function showDashboard() {
+      const emptyEl = document.getElementById('emptyState');
+      const dashEl = document.getElementById('dashboardContainer');
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (dashEl) dashEl.classList.remove('hidden');
+    }
+
+    /* ================= قراءة وتطبيع البيانات الآمنة من localStorage ================= */
+    function getStudentSubject(student, subjectName) {
+      if (!student || !subjectName) return null;
+      const targetClean = cleanSubjectName(subjectName);
+
+      if (student.subjects && typeof student.subjects === 'object' && !Array.isArray(student.subjects)) {
+        if (student.subjects[subjectName]) return student.subjects[subjectName];
+        if (student.subjects[targetClean]) return student.subjects[targetClean];
+        for (const key of Object.keys(student.subjects)) {
+          if (cleanSubjectName(key) === targetClean) return student.subjects[key];
+        }
+      }
+
+      if (Array.isArray(student.subjects)) {
+        const found = student.subjects.find(
+          (item) => item && cleanSubjectName(item.name || item.subject) === targetClean
+        );
+        if (found) {
+          const score = parseFloat(found.score);
+          const max = parseFloat(found.max || found.maxScore || 100);
+          const percent = !isNaN(parseFloat(found.percent))
+            ? parseFloat(found.percent)
+            : max > 0 ? (score / max) * 100 : 0;
+          return { score, max, percent };
+        }
+      }
+
+      const alt = student.scores || student.grades;
+      if (alt && typeof alt === 'object' && !Array.isArray(alt)) {
+        if (alt[subjectName]) return alt[subjectName];
+        if (alt[targetClean]) return alt[targetClean];
+        for (const key of Object.keys(alt)) {
+          if (cleanSubjectName(key) === targetClean) return alt[key];
+        }
+      }
+
+      return null;
+    }
+
+    function normalizeStoredData(rawData) {
+      if (!rawData || !Array.isArray(rawData.students)) return null;
+
+      const subjectsSet = new Set(
+        Array.isArray(rawData.subjects) ? rawData.subjects.map(cleanSubjectName).filter(Boolean) : []
+      );
+      const classesSet = new Set(
+        Array.isArray(rawData.classes) ? rawData.classes.filter(Boolean) : []
+      );
+
+      const normalizedStudents = rawData.students
+        .map((st) => {
+          if (!st) return null;
+          const normalizedSubjMap = {};
+          let totalScore = 0;
+          let totalMax = 0;
+
+          const consumeObjMap = (mapObj) => {
+            Object.keys(mapObj).forEach((k) => {
+              const val = mapObj[k];
+              const name = cleanSubjectName(k);
+              if (!name || !val) return;
+              if (typeof val === 'object') {
+                const score = parseFloat(val.score ?? val.total ?? val.mark);
+                const max = parseFloat(val.max ?? val.maxScore ?? 100);
+                if (!isNaN(score) && !isNaN(max) && max > 0) {
+                  const percent = !isNaN(parseFloat(val.percent))
+                    ? parseFloat(val.percent)
+                    : (score / max) * 100;
+                  normalizedSubjMap[name] = { score, max, percent };
+                  subjectsSet.add(name);
+                  totalScore += score;
+                  totalMax += max;
+                }
+              }
+            });
+          };
+
+          if (Array.isArray(st.subjects)) {
+            st.subjects.forEach((item) => {
+              if (!item) return;
+              const name = cleanSubjectName(item.name || item.subject);
+              const score = parseFloat(item.score ?? item.total ?? item.mark);
+              const max = parseFloat(item.max ?? item.maxScore ?? 100);
+              if (name && !isNaN(score) && !isNaN(max) && max > 0) {
+                const percent = !isNaN(parseFloat(item.percent))
+                  ? parseFloat(item.percent)
+                  : (score / max) * 100;
+                normalizedSubjMap[name] = { score, max, percent };
+                subjectsSet.add(name);
+                totalScore += score;
+                totalMax += max;
+              }
+            });
+          } else if (st.subjects && typeof st.subjects === 'object') {
+            consumeObjMap(st.subjects);
+          } else if (st.scores && typeof st.scores === 'object') {
+            consumeObjMap(st.scores);
+          } else if (st.grades && typeof st.grades === 'object') {
+            consumeObjMap(st.grades);
+          }
+
+          const clsName = st.className || st.fullClass || normalizeClassLabel(st.grade, st.classNum);
+          classesSet.add(clsName);
+
+          const finalTotal = typeof st.totalScore === 'number' ? st.totalScore : Math.round(totalScore * 10) / 10;
+          const finalMax = typeof st.totalMax === 'number' ? st.totalMax : Math.round(totalMax * 10) / 10;
+          const finalPct =
+            typeof st.overallPercent === 'number' && !isNaN(st.overallPercent)
+              ? st.overallPercent
+              : finalMax > 0 ? (finalTotal / finalMax) * 100 : 0;
+
+          return {
+            name: st.name || 'طالب غير مسمى',
+            className: clsName,
+            subjects: normalizedSubjMap,
+            totalScore: finalTotal,
+            totalMax: finalMax,
+            overallPercent: finalPct
+          };
+        })
+        .filter(Boolean);
+
+      return {
+        students: normalizedStudents,
+        subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
+        classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
+      };
+    }
+
+    function saveSettingsLocally() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(appState.settings));
+      } catch (e) {
+        console.warn('تعذر حفظ الإعدادات:', e);
+      }
+    }
+
+    function saveDataLocally() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.reportType, appState.reportType);
+        localStorage.setItem(
+          STORAGE_KEYS.data,
+          JSON.stringify({
+            students: appState.students,
+            subjects: appState.subjects,
+            classes: appState.classes,
+            reportType: appState.reportType,
+            meta: appState.meta
+          })
+        );
+      } catch (e) {
+        console.warn('تعذر حفظ بيانات الطلاب:', e);
+      }
+    }
+
+    function applySettingsToUI() {
+      const titleEl = document.getElementById('appHeaderTitle');
+      if (titleEl) {
+        titleEl.textContent = `نظام تحليل نتائج الطلاب - ${appState.settings.schoolName}`;
+      }
+      const noteEl = document.getElementById('criteriaNote');
+      if (noteEl) {
+        noteEl.textContent = `معايير التقدير: ممتاز (90%+) | جيد جداً (80-89.9%) | جيد (70-79.9%) | مقبول (${appState.threshold}-69.9%) | ضعيف (أقل من ${appState.threshold}%)`;
+      }
+      const badgeEl = document.getElementById('reportTypeBadge');
+      if (badgeEl) {
+        badgeEl.textContent = appState.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
+      }
+    }
+
+    function loadAllLocally() {
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.settings);
+        if (savedSettings) {
+          const parsedSettings = JSON.parse(savedSettings);
+          appState.settings = { ...DEFAULT_SETTINGS, ...parsedSettings };
+        }
+
+        const savedLogo = localStorage.getItem(STORAGE_KEYS.logo);
+        if (savedLogo) appState.logoDataUrl = savedLogo;
+
+        const savedThreshold = localStorage.getItem(STORAGE_KEYS.threshold);
+        if (savedThreshold && !isNaN(parseFloat(savedThreshold))) {
+          appState.threshold = parseFloat(savedThreshold);
+          const thrInput = document.getElementById('weakThresholdInput');
+          if (thrInput) thrInput.value = appState.threshold;
+        }
+
+        const savedType = localStorage.getItem(STORAGE_KEYS.reportType);
+        if (savedType === 'semester' || savedType === 'period') {
+          appState.reportType = savedType;
+        }
+
+        applySettingsToUI();
+
+        const savedData = localStorage.getItem(STORAGE_KEYS.data);
+        if (savedData) {
+          const parsedData = JSON.parse(savedData);
+          if (parsedData.reportType) appState.reportType = parsedData.reportType;
+          if (parsedData.meta) appState.meta = { ...DEFAULT_META, ...parsedData.meta };
+          applySettingsToUI();
+
+          const normalized = normalizeStoredData(parsedData);
+          if (normalized && normalized.students.length > 0) {
+            appState.students = normalized.students;
+            appState.subjects = normalized.subjects;
+            appState.classes = normalized.classes;
+            showDashboard();
+            renderAllReports();
+          }
+        }
+      } catch (e) {
+        console.warn('خطأ أثناء استرجاع البيانات المحلية:', e);
+      }
+    }
+
+    /* ================= قراءة ملف إكسل نظام نور (يدعم الفترة + الفصل النهائي تلقائياً) ================= */
+    function findNearestValueInRow(rows, r, c) {
+      const row = rows[r];
+      if (!row) return '';
+      for (let k = c - 1; k >= 0; k--) {
+        const val = String(row[k] ?? '').trim();
+        if (val && val !== ':') return val;
+      }
+      for (let k = c + 1; k < row.length; k++) {
+        const val = String(row[k] ?? '').trim();
+        if (val && val !== ':') return val;
+      }
+      return '';
+    }
+
+    function parseSemesterSheet(rows) {
+      if (!rows || rows.length < 20) return null;
+
+      // ---- عنوان الصف الدراسي (بحث نصي مرن) ----
+      let gradeTitle = '';
+      for (let r = 0; r < Math.min(20, rows.length); r++) {
+        if (!rows[r]) continue;
+        for (let c = 0; c < rows[r].length; c++) {
+          const v = String(rows[r][c] || '').trim();
+          if (v.includes('كشف درجات الفصل')) {
+            gradeTitle = v;
+            break;
+          }
+        }
+        if (gradeTitle) break;
+      }
+
+      let shortGrade = 'أول';
+      let fullGrade = 'الأول الثانوي';
+      if (gradeTitle.includes('الثاني') || gradeTitle.includes('ثاني')) {
+        shortGrade = 'ثاني';
+        fullGrade = 'الثاني الثانوي';
+      } else if (gradeTitle.includes('الثالث') || gradeTitle.includes('ثالث')) {
+        shortGrade = 'ثالث';
+        fullGrade = 'الثالث الثانوي';
+      } else if (gradeTitle.includes('الأول') || gradeTitle.includes('أول')) {
+        shortGrade = 'أول';
+        fullGrade = 'الأول الثانوي';
+      }
+
+      // ---- اسم الطالب ورقم الفصل (بحث بالوسوم، يتحمل إزاحة الأعمدة) ----
+      // نفضّل الاسم العربي إن وُجد، ثم الإنجليزي كاحتياطي
+      let studentNameAr = '';
+      let studentNameEn = '';
+      let sectionNum = '';
+      const isArabicText = (s) => /[\u0600-\u06FF]/.test(s);
+
+      for (let r = 10; r < Math.min(30, rows.length); r++) {
+        if (!rows[r]) continue;
+        for (let c = 0; c < rows[r].length; c++) {
+          const cell = String(rows[r][c] || '').trim();
+          if (!cell) continue;
+
+          if (!studentNameAr && (cell === 'اسم الطالب:' || cell === 'اسم الطالب' || cell.includes('اسم الطالب'))) {
+            for (let k = c - 1; k >= 0; k--) {
+              const val = String(rows[r][k] || '').trim();
+              if (val && val.length > 2 && isArabicText(val) && !val.includes('الفصل') && !val.includes(':')) {
+                studentNameAr = val;
+                break;
+              }
+            }
+            if (!studentNameAr) {
+              for (let k = c + 1; k < rows[r].length; k++) {
+                const val = String(rows[r][k] || '').trim();
+                if (val && val.length > 2 && isArabicText(val) && !val.includes(':')) {
+                  studentNameAr = val;
+                  break;
+                }
+              }
+            }
+          }
+
+          if (!studentNameEn && (cell === 'Student Name:' || cell === 'Student Name')) {
+            for (let k = c + 1; k < Math.min(c + 8, rows[r].length); k++) {
+              const val = String(rows[r][k] || '').trim();
+              if (val && val.length > 2 && !val.includes(':') && !val.includes('Section') && !/^\d+$/.test(val)) {
+                studentNameEn = val;
+                break;
+              }
+            }
+          }
+
+          if (!sectionNum && (cell === 'Section:' || cell === 'Section' || cell === 'الفصل:' || cell === 'الفصل')) {
+            for (let k = c + 1; k < Math.min(c + 6, rows[r].length); k++) {
+              const val = String(rows[r][k] || '').replace(/\.0+$/, '').trim();
+              if (val && /^\d+$/.test(val)) {
+                sectionNum = val;
+                break;
+              }
+            }
+            if (!sectionNum) {
+              for (let k = c - 1; k >= Math.max(0, c - 4); k--) {
+                const val = String(rows[r][k] || '').replace(/\.0+$/, '').trim();
+                if (val && /^\d+$/.test(val)) {
+                  sectionNum = val;
+                  break;
+                }
+              }
+            }
+          }
+        }
+        if ((studentNameAr || studentNameEn) && sectionNum) break;
+      }
+
+      const studentName = studentNameAr || studentNameEn;
+      if (!studentName || studentName.length < 2) return null;
+      sectionNum = String(sectionNum).replace(/[^\d]/g, '') || '1';
+      const className = `${shortGrade}/${sectionNum}`;
+
+      // ---- تحديد أعمدة المواد والمجموع من صف العناوين ----
+      let headerRowIdx = -1;
+      let subjCol = -1;
+      let engSubjCol = -1;
+      let totalCol = -1;
+
+      for (let r = 15; r < Math.min(35, rows.length); r++) {
+        if (!rows[r]) continue;
+        for (let c = 0; c < rows[r].length; c++) {
+          const cell = String(rows[r][c] || '').trim().replace(/\n/g, ' ');
+          if (!cell) continue;
+
+          if (cell.includes('المواد الدراسية') || cell === 'Subjects') {
+            headerRowIdx = r;
+            if (cell.includes('المواد الدراسية')) subjCol = c;
+            else engSubjCol = c;
+          }
+          if (headerRowIdx === r || headerRowIdx === r - 1) {
+            if ((cell === 'المجموع' || cell.includes('المجموع') || cell === 'Total') && totalCol === -1) {
+              totalCol = c;
+            }
+            if (cell.includes('الدرجة الموزونة') && totalCol === -1) {
+              totalCol = c;
+            }
+            if (cell === 'Subjects' && engSubjCol === -1) engSubjCol = c;
+            if (cell.includes('المواد الدراسية') && subjCol === -1) subjCol = c;
+          }
+        }
+        if (headerRowIdx !== -1 && r > headerRowIdx + 1) break;
+      }
+
+      if (subjCol === -1 && engSubjCol !== -1) subjCol = engSubjCol;
+      if (subjCol === -1) {
+        for (let r = 20; r < Math.min(40, rows.length); r++) {
+          if (!rows[r]) continue;
+          for (let c = 0; c < rows[r].length; c++) {
+            const cell = String(rows[r][c] || '').trim();
+            if (cell.includes('القرآن') || cell.includes('الرياضيات') || cell.includes('الأحياء') || cell.includes('الكيمياء')) {
+              subjCol = c;
+              if (headerRowIdx === -1) headerRowIdx = r - 1;
+              break;
+            }
+          }
+          if (subjCol !== -1) break;
+        }
+      }
+      if (totalCol === -1) {
+        for (let r = Math.max(20, headerRowIdx + 1); r < Math.min(40, rows.length); r++) {
+          if (!rows[r]) continue;
+          const subjCell = String(rows[r][subjCol] ?? '').trim();
+          if (!subjCell || subjCell.length < 2) continue;
+          for (let c = 0; c < Math.min(15, rows[r].length); c++) {
+            const num = parseFloat(String(rows[r][c] ?? '').replace(/[^\d.]/g, ''));
+            if (!isNaN(num) && num > 0 && num <= 100) {
+              totalCol = c;
+              break;
+            }
+          }
+          if (totalCol !== -1) break;
+        }
+      }
+
+      if (subjCol === -1 || totalCol === -1) return null;
+
+      const startRow = headerRowIdx >= 0 ? headerRowIdx + 1 : 24;
+      const subjMap = {};
+      let totalScore = 0;
+      let totalMax = 0;
+
+      for (let r = startRow; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row) continue;
+
+        const rowText = row.map((v) => String(v ?? '')).join(' ');
+        if (
+          rowText.includes('الترتيب على الفصل') ||
+          rowText.includes('Section Ranking') ||
+          rowText.includes('الترتيب على الصف') ||
+          rowText.includes('Class Ranking') ||
+          rowText.includes('Excused Absence') ||
+          rowText.includes('غياب بعذر') ||
+          (rowText.includes('المعدل') && rowText.includes('التقدير'))
+        ) {
+          break;
+        }
+
+        let rawSubj = String(row[subjCol] ?? '').trim();
+        if ((!rawSubj || rawSubj.length < 2) && engSubjCol !== -1) {
+          rawSubj = String(row[engSubjCol] ?? '').trim();
+        }
+        if (!rawSubj || rawSubj.length < 2) continue;
+        if (
+          rawSubj === 'المواد الدراسية' ||
+          rawSubj === 'Subjects' ||
+          rawSubj.includes('Subjects') ||
+          rawSubj === 'General Grade' ||
+          rawSubj === 'التقدير العام'
+        ) {
+          continue;
+        }
+        if (
+          rawSubj.includes('المواظبة') ||
+          rawSubj.includes('السلوك') ||
+          rawSubj.includes('المجموع') ||
+          rawSubj.includes('المعدل')
+        ) {
+          continue;
+        }
+
+        const cleanSubj = cleanSubjectName(rawSubj);
+        const scoreRaw = String(row[totalCol] ?? '').replace(/[^\d.]/g, '');
+        const score = parseFloat(scoreRaw);
+        if (cleanSubj && !isNaN(score) && score >= 0) {
+          const max = 100;
+          const percent = (score / max) * 100;
+          if (!subjMap[cleanSubj]) {
+            subjMap[cleanSubj] = { score, max, percent };
+            totalScore += score;
+            totalMax += max;
+          }
+        }
+      }
+
+      if (Object.keys(subjMap).length === 0) return null;
+
+      return {
+        name: studentName,
+        grade: fullGrade,
+        className,
+        subjects: subjMap,
+        totalScore: Math.round(totalScore * 10) / 10,
+        totalMax: Math.round(totalMax * 10) / 10,
+        overallPercent: totalMax > 0 ? (totalScore / totalMax) * 100 : 0,
+        reportType: 'كشف درجات الفصل'
+      };
+    }
+
+    function parsePeriodSheet(rows) {
+      let grade = rows[4] && rows[4][0] !== undefined ? String(rows[4][0]).trim() : '';
+      let classNum = rows[11] && rows[11][0] !== undefined ? String(rows[11][0]).trim() : '';
+      let studentName = rows[17] && rows[17][1] !== undefined ? String(rows[17][1]).trim() : '';
+
+      let headerRowIdx = -1;
+      let subjCol = -1;
+      let totalCol = -1;
+      let maxCol = -1;
+
+      const scanLimit = Math.min(rows.length, 30);
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rows[r];
+        if (!row) continue;
+        for (let c = 0; c < row.length; c++) {
+          const cell = String(row[c] ?? '').trim();
+          if (!cell) continue;
+
+          if ((!studentName || studentName.length < 3 || studentName.includes('اسم الطالب')) && cell.includes('اسم الطالب')) {
+            const foundName = findNearestValueInRow(rows, r, c);
+            if (foundName && foundName.length > 2) studentName = foundName;
+          }
+          if ((!grade || grade.includes('الصف')) && (cell === 'الصف' || cell === 'الصف:')) {
+            const foundGrade = findNearestValueInRow(rows, r, c);
+            if (foundGrade) grade = foundGrade;
+          }
+          if ((!classNum || classNum.includes('الفصل')) && (cell === 'الفصل' || cell === 'الفصل:')) {
+            const foundClass = findNearestValueInRow(rows, r, c);
+            if (foundClass) classNum = foundClass;
+          }
+
+          if (cell === 'المادة' || cell === 'المادة الدراسية') {
+            headerRowIdx = r;
+            subjCol = c;
+          }
+          if (headerRowIdx === r && (cell === 'مجموع' || cell === 'المجموع')) {
+            totalCol = c;
+          }
+          if (headerRowIdx === r && cell.includes('النهاية العظمى')) {
+            maxCol = c;
+          }
+        }
+      }
+
+      if (headerRowIdx === -1 && rows.length > 22) headerRowIdx = 20;
+      if (subjCol === -1) subjCol = 18;
+      if (totalCol === -1) totalCol = 5;
+      if (maxCol === -1) maxCol = 2;
+
+      if (!studentName || studentName.length < 2) return null;
+
+      const startRow = headerRowIdx === 20 ? 22 : headerRowIdx + 1;
+      const subjMap = {};
+      let totalScore = 0;
+      let totalMax = 0;
+
+      for (let r = startRow; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row) continue;
+
+        const rawSubj = String(row[subjCol] ?? '').trim();
+        if (!rawSubj) continue;
+
+        if (rawSubj.includes('المجموع') || rawSubj.includes('المعدل')) break;
+        if (rawSubj.includes('المواظبة') || rawSubj.includes('السلوك')) continue;
+
+        const cleanSubj = cleanSubjectName(rawSubj);
+        const score = parseFloat(row[totalCol]);
+        const max = parseFloat(row[maxCol]);
+
+        if (cleanSubj && !isNaN(score) && !isNaN(max) && max > 0) {
+          const percent = (score / max) * 100;
+          subjMap[cleanSubj] = { score, max, percent };
+          totalScore += score;
+          totalMax += max;
+        }
+      }
+
+      if (Object.keys(subjMap).length === 0) return null;
+
+      return {
+        name: studentName,
+        grade: grade || 'الأول الثانوي',
+        className: normalizeClassLabel(grade, classNum),
+        subjects: subjMap,
+        totalScore: Math.round(totalScore * 10) / 10,
+        totalMax: Math.round(totalMax * 10) / 10,
+        overallPercent: totalMax > 0 ? (totalScore / totalMax) * 100 : 0
+      };
+    }
+
+    function detectSheetType(rows) {
+      let text = '';
+      for (let r = 0; r < Math.min(25, rows.length); r++) {
+        if (rows[r]) text += ' ' + rows[r].join(' ');
+      }
+      if (
+        text.includes('كشف درجات الفصل') ||
+        text.includes('EP_SemesterMarksReport') ||
+        text.includes('الدرجة الموزونة') ||
+        (text.includes('المواد الدراسية') && text.includes('الاختبار النهائي'))
+      ) {
+        return 'semester';
+      }
+      return 'period';
+    }
+
+    function parseNoorWorkbook(workbook) {
+      const students = [];
+      const subjectsSet = new Set();
+      const classesSet = new Set();
+      let detectedType = 'period';
+      let detectedGrade = '';
+
+      workbook.SheetNames.forEach((sheetName) => {
+        const sheet = workbook.Sheets[sheetName];
+        if (!sheet) return;
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        if (!rows || rows.length < 15) return;
+
+        const sheetType = detectSheetType(rows);
+        detectedType = sheetType;
+
+        const parsed = sheetType === 'semester' ? parseSemesterSheet(rows) : parsePeriodSheet(rows);
+        if (!parsed) return;
+
+        if (!detectedGrade && parsed.grade) detectedGrade = parsed.grade;
+        classesSet.add(parsed.className);
+        Object.keys(parsed.subjects).forEach((s) => subjectsSet.add(s));
+        students.push({
+          name: parsed.name,
+          className: parsed.className,
+          subjects: parsed.subjects,
+          totalScore: parsed.totalScore,
+          totalMax: parsed.totalMax,
+          overallPercent: parsed.overallPercent
+        });
+      });
+
+      return {
+        students,
+        subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
+        classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
+        reportType: detectedType,
+        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel
+      };
+    }
+
+    /* ================= بناء الكليشة والتذييل الرسمي ================= */
+    function buildHeaderHTML(reportTitle) {
+      const logoImg = appState.logoDataUrl
+        ? `<img src="${appState.logoDataUrl}" alt="شعار وزارة التعليم" />`
+        : `<div class="text-[9px] text-slate-400 border border-dashed border-slate-300 rounded px-1 py-1 text-center">شعار الوزارة</div>`;
+
+      const reportBadge =
+        appState.reportType === 'semester'
+          ? 'كشف درجات الفصل النهائي'
+          : appState.meta.period;
+
+      return `
+        <div class="official-header">
+          <div class="grid grid-cols-3 items-center gap-1">
+            <!-- اليمين (توسيط) -->
+            <div class="text-center text-[9.5px] sm:text-[10.5px] font-bold text-slate-800 leading-snug">
+              <div class="whitespace-nowrap">المملكة العربية السعودية</div>
+              <div class="whitespace-nowrap">وزارة التعليم</div>
+              <div class="whitespace-nowrap">${appState.settings.eduAdmin}</div>
+              <div class="whitespace-nowrap text-moe-dark">${appState.settings.schoolName}</div>
+            </div>
+
+            <!-- الوسط (الشعار + عنوان التقرير فقط) -->
+            <div class="text-center">
+              <div class="logo-box">${logoImg}</div>
+              <h2 class="text-xs sm:text-sm font-extrabold text-moe-dark leading-tight">${reportTitle}</h2>
+            </div>
+
+            <!-- اليسار (توسيط) -->
+            <div class="text-center text-[9.5px] sm:text-[10.5px] font-bold text-slate-800 leading-snug">
+              <div class="whitespace-nowrap">${appState.meta.academicYear}</div>
+              <div class="whitespace-nowrap">${appState.meta.term}</div>
+              <div class="whitespace-nowrap text-amber-700">${reportBadge}</div>
+              <div class="whitespace-nowrap text-moe-dark">${appState.meta.gradeLabel}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildFooterHTML(centerText) {
+      return `
+        <div class="official-footer">
+          <div class="footer-sign-row grid grid-cols-3 items-center text-center">
+            <!-- اليمين: الموجه الطلابي -->
+            <div class="text-center">
+              <div class="text-[10.5px] font-bold text-slate-700">الموجه الطلابي</div>
+              <div class="text-[11px] font-extrabold text-moe-dark mt-0.5">${appState.settings.counselorName}</div>
+            </div>
+
+            <!-- الوسط: عنوان التقرير ورقم الصفحة -->
+            <div class="text-[10px] font-semibold text-slate-500">
+              ${centerText}
+            </div>
+
+            <!-- اليسار: مدير المدرسة -->
+            <div class="text-center">
+              <div class="text-[10.5px] font-bold text-slate-700">مدير المدرسة</div>
+              <div class="text-[11px] font-extrabold text-moe-dark mt-0.5">${appState.settings.principalName}</div>
+            </div>
+          </div>
+
+          <div class="footer-copyright">
+            برمجة و تصميم / عبدالرحمن بن عبدالعزيز التلال 0505197189
+          </div>
+        </div>
+      `;
+    }
+
+    /* ================= تحديث المؤشرات السريعة ================= */
+    function updateKPIs() {
+      const totalStudents = appState.students.length;
+      const totalClasses = appState.classes.length;
+      const totalSubjects = appState.subjects.length;
+
+      let totalChecks = 0;
+      let passedChecks = 0;
+      let weakStudentsCount = 0;
+
+      appState.students.forEach((st) => {
+        let hasWeak = false;
+        appState.subjects.forEach((subj) => {
+          const rec = getStudentSubject(st, subj);
+          if (!rec) return;
+          totalChecks++;
+          if (rec.percent >= appState.threshold) passedChecks++;
+          else hasWeak = true;
+        });
+        if (hasWeak) weakStudentsCount++;
+      });
+
+      const passRate = totalChecks > 0 ? ((passedChecks / totalChecks) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiTotalStudents').textContent = totalStudents;
+      document.getElementById('kpiTotalClasses').textContent = totalClasses;
+      document.getElementById('kpiTotalSubjects').textContent = totalSubjects;
+      document.getElementById('kpiPassRate').textContent = `${passRate}%`;
+      document.getElementById('kpiWeakStudents').textContent = weakStudentsCount;
+    }
+
+    /* ================= التقرير 1: الفصول (بالدرجات) ================= */
+    function renderClassesScoresReport() {
+      const container = document.getElementById('tab-classes-scores');
+      if (!container) return;
+
+      const totalPages = appState.classes.length;
+      const subjCount = appState.subjects.length || 1;
+      const subjWidthPct = (62 / subjCount).toFixed(2);
+
+      let html = '';
+      appState.classes.forEach((clsName, idx) => {
+        const clsStudents = appState.students
+          .filter((s) => s.className === clsName)
+          .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+
+        let colgroup = `<colgroup>
+          <col style="width: 3.5%;" />
+          <col style="width: 22%;" />
+          <col style="width: 6%;" />`;
+        appState.subjects.forEach(() => {
+          colgroup += `<col style="width: ${subjWidthPct}%;" />`;
+        });
+        colgroup += `<col style="width: 6.5%;" /></colgroup>`;
+
+        let thead = `<thead><tr>
+          <th>م</th>
+          <th>اسم الطالب</th>
+          <th>الفصل</th>`;
+        appState.subjects.forEach((s) => {
+          thead += `<th>${shortenSubjectName(s)}</th>`;
+        });
+        thead += `<th>المجموع</th></tr></thead>`;
+
+        let tbody = '<tbody>';
+        clsStudents.forEach((st, i) => {
+          tbody += `<tr>
+            <td class="font-bold">${i + 1}</td>
+            <td class="name-col text-right font-semibold whitespace-nowrap" style="padding-right:4px;">${st.name}</td>
+            <td class="font-bold text-moe-dark">${st.className}</td>`;
+          appState.subjects.forEach((s) => {
+            const rec = getStudentSubject(st, s);
+            if (!rec) {
+              tbody += `<td>-</td>`;
+            } else {
+              const isWeak = rec.percent < appState.threshold;
+              tbody += `<td class="${isWeak ? 'grade-weak' : ''}">
+                <div class="font-extrabold leading-tight">${rec.score}</div>
+                <div class="text-[7.5px] opacity-80 leading-tight">${Math.round(rec.percent)}%</div>
+              </td>`;
+            }
+          });
+          tbody += `<td class="font-extrabold bg-slate-100">${st.totalScore}</td></tr>`;
+        });
+        tbody += '</tbody>';
+
+        html += `
+          <div class="sheet-page">
+            ${buildHeaderHTML(`كشف درجات طلاب الفصل: ${clsName}`)}
+            <div class="overflow-x-auto table-wrapper">
+              <table class="report-table scores-table">
+                ${colgroup}
+                ${thead}
+                ${tbody}
+              </table>
+            </div>
+            ${buildFooterHTML(`كشف الدرجات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /* ================= التقرير 2: الفصول (بالتقديرات - Heatmap) ================= */
+    function renderClassesGradesReport() {
+      const container = document.getElementById('tab-classes-grades');
+      if (!container) return;
+
+      const totalPages = appState.classes.length;
+      const subjCount = appState.subjects.length || 1;
+      const subjWidthPct = (61 / subjCount).toFixed(2);
+
+      let html = '';
+      appState.classes.forEach((clsName, idx) => {
+        const clsStudents = appState.students
+          .filter((s) => s.className === clsName)
+          .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+
+        let colgroup = `<colgroup>
+          <col style="width: 3.5%;" />
+          <col style="width: 22%;" />
+          <col style="width: 6%;" />`;
+        appState.subjects.forEach(() => {
+          colgroup += `<col style="width: ${subjWidthPct}%;" />`;
+        });
+        colgroup += `<col style="width: 7.5%;" /></colgroup>`;
+
+        let thead = `<thead><tr>
+          <th>م</th>
+          <th>اسم الطالب</th>
+          <th>الفصل</th>`;
+        appState.subjects.forEach((s) => {
+          thead += `<th>${shortenSubjectName(s)}</th>`;
+        });
+        thead += `<th>التقدير العام</th></tr></thead>`;
+
+        let tbody = '<tbody>';
+        clsStudents.forEach((st, i) => {
+          const overallInfo = getGradeInfo(st.overallPercent, appState.threshold);
+          tbody += `<tr>
+            <td class="font-bold">${i + 1}</td>
+            <td class="text-right font-semibold whitespace-nowrap" style="padding-right:4px;">${st.name}</td>
+            <td class="font-bold text-moe-dark">${st.className}</td>`;
+          appState.subjects.forEach((s) => {
+            const rec = getStudentSubject(st, s);
+            if (!rec) {
+              tbody += `<td>-</td>`;
+            } else {
+              const info = getGradeInfo(rec.percent, appState.threshold);
+              tbody += `<td class="${info.className}">${info.label}</td>`;
+            }
+          });
+          tbody += `<td class="${overallInfo.className}">${overallInfo.label}</td></tr>`;
+        });
+        tbody += '</tbody>';
+
+        html += `
+          <div class="sheet-page">
+            ${buildHeaderHTML(`كشف تقديرات طلاب الفصل: ${clsName}`)}
+            <div class="overflow-x-auto table-wrapper">
+              <table class="report-table grades-table">
+                ${colgroup}
+                ${thead}
+                ${tbody}
+              </table>
+            </div>
+            ${buildFooterHTML(`كشف التقديرات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /* ================= التقرير 3: الطلاب الضعاف ================= */
+    function renderWeakReport() {
+      const contentEl = document.getElementById('weakReportContent');
+      const filterSelect = document.getElementById('weakSubjectFilter');
+      if (!contentEl) return;
+
+      const subjectsWithWeak = appState.subjects.filter((subj) =>
+        appState.students.some((st) => {
+          const rec = getStudentSubject(st, subj);
+          return rec && rec.percent < appState.threshold;
+        })
+      );
+
+      if (filterSelect) {
+        const currentVal = appState.weakFilter;
+        let opts = `<option value="ALL">جميع المواد التي بها ضعف (${subjectsWithWeak.length})</option>`;
+        subjectsWithWeak.forEach((s) => {
+          opts += `<option value="${s}" ${currentVal === s ? 'selected' : ''}>${s}</option>`;
+        });
+        filterSelect.innerHTML = opts;
+        if (currentVal !== 'ALL' && !subjectsWithWeak.includes(currentVal)) {
+          appState.weakFilter = 'ALL';
+          filterSelect.value = 'ALL';
+        }
+      }
+
+      const displaySubjects =
+        appState.weakFilter === 'ALL'
+          ? subjectsWithWeak
+          : subjectsWithWeak.filter((s) => s === appState.weakFilter);
+
+      if (displaySubjects.length === 0) {
+        contentEl.innerHTML = `
+          <div class="sheet-page">
+            ${buildHeaderHTML('تقرير الطلاب الضعاف')}
+            <div class="py-12 text-center text-emerald-700 font-extrabold text-base">
+              لا يوجد أي طلاب ضعاف في المواد المحددة عند سقف أقل من ${appState.threshold}%.
+            </div>
+            ${buildFooterHTML('تقرير الطلاب الضعاف - صفحة 1 من 1')}
+          </div>
+        `;
+        return;
+      }
+
+      const totalPages = displaySubjects.length;
+      let html = '';
+
+      displaySubjects.forEach((subj, idx) => {
+        const weakList = [];
+        appState.students.forEach((st) => {
+          const rec = getStudentSubject(st, subj);
+          if (rec && rec.percent < appState.threshold) {
+            weakList.push({
+              name: st.name,
+              className: st.className,
+              score: rec.score,
+              max: rec.max,
+              percent: rec.percent,
+              diff: rec.percent - appState.threshold
+            });
+          }
+        });
+
+        weakList.sort((a, b) => {
+          const clsCmp = a.className.localeCompare(b.className, 'ar', { numeric: true });
+          if (clsCmp !== 0) return clsCmp;
+          return a.percent - b.percent;
+        });
+
+        let tbody = '<tbody>';
+        weakList.forEach((w, i) => {
+          tbody += `<tr>
+            <td class="font-bold">${i + 1}</td>
+            <td class="text-right font-semibold whitespace-nowrap" style="padding-right:6px;">${w.name}</td>
+            <td class="font-bold text-moe-dark">${w.className}</td>
+            <td class="grade-weak">${w.score}</td>
+            <td class="font-semibold">${w.max}</td>
+            <td class="grade-weak">${w.percent.toFixed(1)}%</td>
+            <td class="font-bold text-red-700" dir="ltr">${w.diff.toFixed(1)}%</td>
+          </tr>`;
+        });
+        tbody += '</tbody>';
+
+        html += `
+          <div class="sheet-page">
+            ${buildHeaderHTML(`تقرير الطلاب الضعاف - مادة: ${subj}`)}
+            <div class="overflow-x-auto table-wrapper">
+              <table class="report-table weak-table">
+                <colgroup>
+                  <col style="width: 5%;" />
+                  <col style="width: 42%;" />
+                  <col style="width: 11%;" />
+                  <col style="width: 10%;" />
+                  <col style="width: 11%;" />
+                  <col style="width: 10%;" />
+                  <col style="width: 11%;" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>م</th>
+                    <th>اسم الطالب</th>
+                    <th>الفصل</th>
+                    <th>الدرجة</th>
+                    <th>النهاية العظمى</th>
+                    <th>النسبة</th>
+                    <th>الفارق عن السقف</th>
+                  </tr>
+                </thead>
+                ${tbody}
+              </table>
+            </div>
+            ${buildFooterHTML(`الطلاب الضعاف (${subj}) - صفحة ${idx + 1} من ${totalPages}`)}
+          </div>
+        `;
+      });
+
+      contentEl.innerHTML = html;
+    }
+
+    /* ================= التقرير 4: إحصائيات الفصول والمواد ================= */
+    function renderStatsReport() {
+      const container = document.getElementById('tab-stats');
+      if (!container) return;
+
+      const totalPages = appState.classes.length;
+      let html = '';
+
+      appState.classes.forEach((clsName, idx) => {
+        const clsStudents = appState.students.filter((st) => st.className === clsName);
+
+        let tbody = '<tbody>';
+        appState.subjects.forEach((subj, sIdx) => {
+          const counts = { excellent: 0, verygood: 0, good: 0, pass: 0, weak: 0 };
+          let total = 0;
+
+          clsStudents.forEach((st) => {
+            const rec = getStudentSubject(st, subj);
+            if (!rec) return;
+            total++;
+            counts[getGradeInfo(rec.percent, appState.threshold).key]++;
+          });
+
+          const fmt = (val) => {
+            const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+            return `<span class="stats-num">${val}</span><span class="stats-pct">(${pct}%)</span>`;
+          };
+
+          tbody += `<tr>
+            <td class="font-bold">${sIdx + 1}</td>
+            <td class="subject-col">${subj}</td>
+            <td class="count-col">${total}</td>
+            <td class="grade-excellent">${fmt(counts.excellent)}</td>
+            <td class="grade-verygood">${fmt(counts.verygood)}</td>
+            <td class="grade-good">${fmt(counts.good)}</td>
+            <td class="grade-pass">${fmt(counts.pass)}</td>
+            <td class="grade-weak">${fmt(counts.weak)}</td>
+          </tr>`;
+        });
+        tbody += '</tbody>';
+
+        html += `
+          <div class="sheet-page">
+            ${buildHeaderHTML(`إحصائيات التقديرات لفصل: ${clsName}`)}
+            <div class="overflow-x-auto table-wrapper">
+              <table class="report-table stats-table">
+                <colgroup>
+                  <col style="width: 5%;" />
+                  <col style="width: 24%;" />
+                  <col style="width: 8%;" />
+                  <col style="width: 12.6%;" />
+                  <col style="width: 12.6%;" />
+                  <col style="width: 12.6%;" />
+                  <col style="width: 12.6%;" />
+                  <col style="width: 12.6%;" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>م</th>
+                    <th>المادة الدراسية</th>
+                    <th class="count-col">العدد</th>
+                    <th>
+                      <div>ممتاز</div>
+                      <div class="text-[10px] font-normal opacity-90">(90%+)</div>
+                    </th>
+                    <th>
+                      <div>جيد جداً</div>
+                      <div class="text-[10px] font-normal opacity-90">(80-89.9%)</div>
+                    </th>
+                    <th>
+                      <div>جيد</div>
+                      <div class="text-[10px] font-normal opacity-90">(70-79.9%)</div>
+                    </th>
+                    <th>
+                      <div>مقبول</div>
+                      <div class="text-[10px] font-normal opacity-90">(${appState.threshold}-69.9%)</div>
+                    </th>
+                    <th>
+                      <div>ضعيف</div>
+                      <div class="text-[10px] font-normal opacity-90">(أقل من ${appState.threshold}%)</div>
+                    </th>
+                  </tr>
+                </thead>
+                ${tbody}
+              </table>
+            </div>
+            ${buildFooterHTML(`إحصائيات فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    /* ================= التقرير 5: الرسوم البيانية (3 رسوم في كل صفحة A4) ================= */
+    function destroyChartInstances() {
+      appState.chartInstances.forEach((ch) => {
+        try {
+          ch.destroy();
+        } catch (e) {}
+      });
+      appState.chartInstances = [];
+    }
+
+    function chunkArray(arr, size) {
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += size) {
+        chunks.push(arr.slice(i, i + size));
+      }
+      return chunks;
+    }
+
+    function renderChartsReport() {
+      const container = document.getElementById('tab-charts');
+      if (!container) return;
+
+      destroyChartInstances();
+
+      const chartConfigs = [];
+
+      appState.classes.forEach((clsName) => {
+        const counts = { excellent: 0, verygood: 0, good: 0, pass: 0, weak: 0 };
+        appState.students
+          .filter((st) => st.className === clsName)
+          .forEach((st) => {
+            appState.subjects.forEach((subj) => {
+              const rec = getStudentSubject(st, subj);
+              if (!rec) return;
+              counts[getGradeInfo(rec.percent, appState.threshold).key]++;
+            });
+          });
+        chartConfigs.push({
+          id: `chart-cls-${chartConfigs.length}`,
+          title: `توزيع التقديرات - فصل: ${clsName}`,
+          pageTitle: 'الرسوم البيانية لتوزيع التقديرات (الفصول)',
+          data: [counts.excellent, counts.verygood, counts.good, counts.pass, counts.weak]
+        });
+      });
+
+      appState.subjects.forEach((subj) => {
+        const counts = { excellent: 0, verygood: 0, good: 0, pass: 0, weak: 0 };
+        appState.students.forEach((st) => {
+          const rec = getStudentSubject(st, subj);
+          if (!rec) return;
+          counts[getGradeInfo(rec.percent, appState.threshold).key]++;
+        });
+        chartConfigs.push({
+          id: `chart-subj-${chartConfigs.length}`,
+          title: `توزيع التقديرات - مادة: ${subj}`,
+          pageTitle: 'الرسوم البيانية لتوزيع التقديرات (المواد)',
+          data: [counts.excellent, counts.verygood, counts.good, counts.pass, counts.weak]
+        });
+      });
+
+      const pages = chunkArray(chartConfigs, 3);
+      const totalPages = pages.length;
+
+      let html = '';
+      pages.forEach((group, pIdx) => {
+        const cardsHTML = group
+          .map(
+            (cfg) => `
+            <div class="chart-card">
+              <h3 class="text-center font-extrabold text-moe-dark text-sm mb-2">${cfg.title}</h3>
+              <div class="chart-wrapper">
+                <canvas id="${cfg.id}"></canvas>
+                <img class="chart-print-img" alt="${cfg.title}" />
+              </div>
+            </div>`
+          )
+          .join('');
+
+        html += `
+          <div class="sheet-page">
+            ${buildHeaderHTML(group[0].pageTitle)}
+            <div class="space-y-2">${cardsHTML}</div>
+            ${buildFooterHTML(`الرسوم البيانية - صفحة ${pIdx + 1} من ${totalPages}`)}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      if (typeof Chart !== 'undefined') {
+        chartConfigs.forEach((cfg) => {
+          const canvas = document.getElementById(cfg.id);
+          if (!canvas) return;
+          const ctx = canvas.getContext('2d');
+          const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: ['ممتاز', 'جيد جداً', 'جيد', 'مقبول', 'ضعيف'],
+              datasets: [
+                {
+                  label: 'عدد التقديرات',
+                  data: cfg.data,
+                  backgroundColor: ['#16a34a', '#0284c7', '#ca8a04', '#ea580c', '#dc2626'],
+                  borderRadius: 6,
+                  maxBarThickness: 65
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  titleFont: { family: 'Cairo', size: 13 },
+                  bodyFont: { family: 'Cairo', size: 13 }
+                }
+              },
+              scales: {
+                x: {
+                  ticks: {
+                    font: { family: 'Cairo', size: 13.5, weight: 'bold' },
+                    color: '#1e293b'
+                  },
+                  grid: { display: false }
+                },
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    precision: 0,
+                    font: { family: 'Cairo', size: 13, weight: 'bold' },
+                    color: '#334155'
+                  }
+                }
+              }
+            }
+          });
+          appState.chartInstances.push(chart);
+        });
+      }
+    }
+
+    function prepareChartsForPrint() {
+      const canvases = document.querySelectorAll('#tab-charts canvas');
+      canvases.forEach((canvas) => {
+        try {
+          const wrapper = canvas.parentElement;
+          if (!wrapper) return;
+          const img = wrapper.querySelector('.chart-print-img');
+          if (!img) return;
+          img.src = canvas.toDataURL('image/png', 1.0);
+        } catch (e) {
+          console.warn('تعذر تحويل الرسم البياني إلى صورة:', e);
+        }
+      });
+    }
+
+    function restoreChartsAfterPrint() {
+      // تعود canvas للظهور تلقائياً عبر CSS بعد الطباعة
+    }
+
+    /* ================= التقرير 6: الطلاب الأوائل (ارتفاع صفوف موحد) ================= */
+    function renderRankBadge(rank) {
+      if (rank === 1) return `<span class="rank-badge rank-1">1</span>`;
+      if (rank === 2) return `<span class="rank-badge rank-2">2</span>`;
+      if (rank === 3) return `<span class="rank-badge rank-3">3</span>`;
+      return `<span class="font-bold text-slate-700">${rank}</span>`;
+    }
+
+    function renderTopReport() {
+      const container = document.getElementById('tab-top');
+      if (!container) return;
+
+      const sortedAll = [...appState.students].sort((a, b) => {
+        if (b.overallPercent !== a.overallPercent) return b.overallPercent - a.overallPercent;
+        return b.totalScore - a.totalScore;
+      });
+      const top10 = sortedAll.slice(0, 10);
+
+      const classChunks = chunkArray(appState.classes, 3);
+      const totalPages = 1 + classChunks.length;
+
+      let html = '';
+
+      let top10Rows = '';
+      top10.forEach((st, i) => {
+        const gInfo = getGradeInfo(st.overallPercent, appState.threshold);
+        top10Rows += `<tr>
+          <td>${renderRankBadge(i + 1)}</td>
+          <td class="text-right font-semibold whitespace-nowrap" style="padding-right:8px;">${st.name}</td>
+          <td class="font-bold text-moe-dark">${st.className}</td>
+          <td class="font-extrabold">${st.totalScore}</td>
+          <td class="font-extrabold text-moe-dark">${st.overallPercent.toFixed(1)}%</td>
+          <td class="${gInfo.className}">${gInfo.label}</td>
+        </tr>`;
+      });
+
+      html += `
+        <div class="sheet-page">
+          ${buildHeaderHTML('لوحة الشرف - الطلاب الأوائل على المدرسة')}
+          <div class="bg-moe text-white font-extrabold text-sm text-center py-2 rounded-t-lg">
+            العشرة الأوائل على مستوى الصف / المدرسة
+          </div>
+          <div class="overflow-x-auto table-wrapper">
+            <table class="report-table top-table">
+              <colgroup>
+                <col style="width: 8%;" />
+                <col style="width: 42%;" />
+                <col style="width: 12%;" />
+                <col style="width: 12%;" />
+                <col style="width: 12%;" />
+                <col style="width: 14%;" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>الترتيب</th>
+                  <th>اسم الطالب</th>
+                  <th>الفصل</th>
+                  <th>المجموع</th>
+                  <th>النسبة</th>
+                  <th>التقدير</th>
+                </tr>
+              </thead>
+              <tbody>${top10Rows}</tbody>
+            </table>
+          </div>
+          ${buildFooterHTML(`لوحة الشرف - صفحة 1 من ${totalPages}`)}
+        </div>
+      `;
+
+      classChunks.forEach((clsGroup, pIdx) => {
+        const tablesHTML = clsGroup
+          .map((clsName) => {
+            const top5 = appState.students
+              .filter((st) => st.className === clsName)
+              .sort((a, b) => {
+                if (b.overallPercent !== a.overallPercent) return b.overallPercent - a.overallPercent;
+                return b.totalScore - a.totalScore;
+              })
+              .slice(0, 5);
+
+            const rows = top5
+              .map(
+                (st, i) => `<tr>
+                  <td>${renderRankBadge(i + 1)}</td>
+                  <td class="text-right font-semibold whitespace-nowrap" style="padding-right:8px;">${st.name}</td>
+                  <td class="font-extrabold">${st.totalScore}</td>
+                  <td class="font-extrabold text-moe-dark">${st.overallPercent.toFixed(1)}%</td>
+                </tr>`
+              )
+              .join('');
+
+            return `
+              <div class="mb-4">
+                <div class="bg-moe text-white font-extrabold text-sm text-center py-1.5 rounded-t-lg">
+                  أوائل فصل (${clsName})
+                </div>
+                <table class="report-table top-table">
+                  <colgroup>
+                    <col style="width: 10%;" />
+                    <col style="width: 58%;" />
+                    <col style="width: 16%;" />
+                    <col style="width: 16%;" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th>م</th>
+                      <th>اسم الطالب</th>
+                      <th>المجموع</th>
+                      <th>النسبة</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            `;
+          })
+          .join('');
+
+        html += `
+          <div class="sheet-page">
+            ${buildHeaderHTML('لوحة الشرف - الطلاب الأوائل حسب الفصول')}
+            <div class="overflow-x-auto table-wrapper">${tablesHTML}</div>
+            ${buildFooterHTML(`أوائل الفصول - صفحة ${pIdx + 2} من ${totalPages}`)}
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderAllReports() {
+      updateKPIs();
+      renderClassesScoresReport();
+      renderClassesGradesReport();
+      renderWeakReport();
+      renderStatsReport();
+      renderChartsReport();
+      renderTopReport();
+    }
+
+    /* ================= تصدير إلى ملف Excel ================= */
+    function exportToExcel() {
+      if (!appState.students.length) {
+        showStatus('لا توجد بيانات لتصديرها.', 'error');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+
+      const scoresRows = appState.students.map((st, idx) => {
+        const row = { 'م': idx + 1, 'اسم الطالب': st.name, 'الفصل': st.className };
+        appState.subjects.forEach((s) => {
+          const rec = getStudentSubject(st, s);
+          row[s] = rec ? rec.score : '-';
+        });
+        row['المجموع'] = st.totalScore;
+        row['النسبة %'] = Number(st.overallPercent.toFixed(1));
+        return row;
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(scoresRows), 'الدرجات');
+
+      const gradesRows = appState.students.map((st, idx) => {
+        const row = { 'م': idx + 1, 'اسم الطالب': st.name, 'الفصل': st.className };
+        appState.subjects.forEach((s) => {
+          const rec = getStudentSubject(st, s);
+          row[s] = rec ? getGradeInfo(rec.percent, appState.threshold).label : '-';
+        });
+        row['التقدير العام'] = getGradeInfo(st.overallPercent, appState.threshold).label;
+        return row;
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gradesRows), 'التقديرات');
+
+      const weakRows = [];
+      appState.subjects.forEach((subj) => {
+        appState.students.forEach((st) => {
+          const rec = getStudentSubject(st, subj);
+          if (rec && rec.percent < appState.threshold) {
+            weakRows.push({
+              'المادة': subj,
+              'اسم الطالب': st.name,
+              'الفصل': st.className,
+              'الدرجة': rec.score,
+              'النهاية العظمى': rec.max,
+              'النسبة %': Number(rec.percent.toFixed(1))
+            });
+          }
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(weakRows), 'الطلاب الضعاف');
+
+      XLSX.writeFile(wb, 'تحليل_نتائج_الطلاب.xlsx');
+      showStatus('تم تصدير البيانات إلى ملف Excel بنجاح.', 'success');
+    }
+
+    /* ================= تهيئة الأحداث عند تحميل الصفحة ================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAllLocally();
+
+      document.getElementById('closeStatusBtn')?.addEventListener('click', () => {
+        document.getElementById('statusBanner').classList.add('hidden');
+      });
+
+      // رفع ملف إكسل
+      document.getElementById('excelFileInput')?.addEventListener('change', (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const parsed = parseNoorWorkbook(workbook);
+
+            if (!parsed || parsed.students.length === 0) {
+              showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
+              return;
+            }
+
+            appState.students = parsed.students;
+            appState.subjects = parsed.subjects;
+            appState.classes = parsed.classes;
+            appState.reportType = parsed.reportType || 'period';
+            if (parsed.gradeLabel) appState.meta.gradeLabel = parsed.gradeLabel;
+            saveDataLocally();
+            applySettingsToUI();
+            showDashboard();
+            renderAllReports();
+            const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
+            showStatus(`تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`, 'success');
+          } catch (err) {
+            console.error(err);
+            showStatus('حدث خطأ أثناء قراءة ملف الإكسل. يرجى التأكد من سلامة الملف.', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
+      // رفع شعار الوزارة
+      document.getElementById('logoFileInput')?.addEventListener('change', (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          appState.logoDataUrl = e.target.result;
+          try {
+            localStorage.setItem(STORAGE_KEYS.logo, appState.logoDataUrl);
+          } catch (err) {
+            console.warn('تعذر حفظ الشعار:', err);
+          }
+          if (appState.students.length) renderAllReports();
+          showStatus('تم تحديث شعار الوزارة وحفظه محلياً بنجاح.', 'success');
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+      });
+
+      // حذف شعار الوزارة
+      document.getElementById('removeLogoBtn')?.addEventListener('click', () => {
+        appState.logoDataUrl = '';
+        try {
+          localStorage.removeItem(STORAGE_KEYS.logo);
+        } catch (err) {
+          console.warn('تعذر حذف الشعار:', err);
+        }
+        if (appState.students.length) renderAllReports();
+        showStatus('تم حذف شعار الوزارة بنجاح.', 'info');
+      });
+
+      // تغيير سقف الطالب الضعيف
+      document.getElementById('weakThresholdInput')?.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (isNaN(val) || val < 1 || val > 99) return;
+        appState.threshold = val;
+        try {
+          localStorage.setItem(STORAGE_KEYS.threshold, String(val));
+        } catch (err) {}
+        applySettingsToUI();
+        if (appState.students.length) renderAllReports();
+      });
+
+      // تصفية مادة تقرير الطلاب الضعاف
+      document.getElementById('weakSubjectFilter')?.addEventListener('change', (e) => {
+        appState.weakFilter = e.target.value;
+        renderWeakReport();
+      });
+
+      // التنقل بين التبويبات الستة
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-tab');
+          appState.activeTab = targetId;
+
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.remove('bg-moe', 'text-white', 'active-tab');
+            b.classList.add('bg-slate-100', 'text-slate-700');
+          });
+          btn.classList.remove('bg-slate-100', 'text-slate-700');
+          btn.classList.add('bg-moe', 'text-white', 'active-tab');
+
+          document.querySelectorAll('.tab-panel').forEach((panel) => {
+            panel.classList.add('hidden');
+          });
+          const activePanel = document.getElementById(targetId);
+          if (activePanel) activePanel.classList.remove('hidden');
+
+          if (targetId === 'tab-charts') {
+            renderChartsReport();
+          }
+        });
+      });
+
+      // زر الطباعة
+      document.getElementById('printCurrentReportBtn')?.addEventListener('click', () => {
+        if (appState.activeTab === 'tab-charts') {
+          prepareChartsForPrint();
+        }
+        setTimeout(() => {
+          window.print();
+        }, 120);
+      });
+
+      window.addEventListener('beforeprint', prepareChartsForPrint);
+      window.addEventListener('afterprint', restoreChartsAfterPrint);
+
+      // زر التصدير إلى Excel
+      document.getElementById('exportExcelBtn')?.addEventListener('click', exportToExcel);
+
+      // نافذة إعدادات المدرسة
+      const settingsModal = document.getElementById('settingsModal');
+      const openSettings = () => {
+        document.getElementById('settingEduAdmin').value = appState.settings.eduAdmin || DEFAULT_SETTINGS.eduAdmin;
+        document.getElementById('settingSchoolName').value = appState.settings.schoolName || DEFAULT_SETTINGS.schoolName;
+        document.getElementById('settingCounselorName').value = appState.settings.counselorName || DEFAULT_SETTINGS.counselorName;
+        document.getElementById('settingPrincipalName').value = appState.settings.principalName || DEFAULT_SETTINGS.principalName;
+        settingsModal.classList.remove('hidden');
+      };
+      const closeSettings = () => settingsModal.classList.add('hidden');
+
+      document.getElementById('openSettingsModalBtn')?.addEventListener('click', openSettings);
+      document.getElementById('closeSettingsModalBtn')?.addEventListener('click', closeSettings);
+      document.getElementById('cancelSettingsBtn')?.addEventListener('click', closeSettings);
+      document.getElementById('saveSettingsBtn')?.addEventListener('click', () => {
+        appState.settings.eduAdmin = document.getElementById('settingEduAdmin').value.trim() || DEFAULT_SETTINGS.eduAdmin;
+        appState.settings.schoolName = document.getElementById('settingSchoolName').value.trim() || DEFAULT_SETTINGS.schoolName;
+        appState.settings.counselorName = document.getElementById('settingCounselorName').value.trim() || DEFAULT_SETTINGS.counselorName;
+        appState.settings.principalName = document.getElementById('settingPrincipalName').value.trim() || DEFAULT_SETTINGS.principalName;
+        saveSettingsLocally();
+        applySettingsToUI();
+        if (appState.students.length) renderAllReports();
+        closeSettings();
+        showStatus('تم حفظ إعدادات المدرسة وتحديث الكليشة والتذييل بنجاح.', 'success');
+      });
+
+      // نافذة تأكيد مسح البيانات
+      const clearModal = document.getElementById('clearModal');
+      const openClear = () => clearModal.classList.remove('hidden');
+      const closeClear = () => clearModal.classList.add('hidden');
+
+      document.getElementById('openClearModalBtn')?.addEventListener('click', openClear);
+      document.getElementById('closeClearModalBtn')?.addEventListener('click', closeClear);
+      document.getElementById('cancelClearBtn')?.addEventListener('click', closeClear);
+      document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.data);
+        appState.students = [];
+        appState.subjects = [];
+        appState.classes = [];
+        destroyChartInstances();
+        document.getElementById('dashboardContainer').classList.add('hidden');
+        document.getElementById('emptyState').classList.remove('hidden');
+        closeClear();
+        showStatus('تم مسح بيانات الطلاب المحفوظة محلياً.', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
