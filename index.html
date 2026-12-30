@@ -623,7 +623,7 @@
       </div>
       <h2 class="text-xl font-extrabold text-slate-800 mb-2">مرحباً بك في نظام تحليل نتائج الطلاب</h2>
       <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6">
-        قم باستيراد ملف نظام نور — Excel أو PDF (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span>) وExcel لكشف الفصل (<span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) — لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً.
+        قم باستيراد ملف نظام نور — Excel أو PDF لإشعار الفترة (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span>) وExcel لكشف الفصل (<span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) — لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً.
       </p>
       <label for="excelFileInput" class="inline-flex cursor-pointer bg-moe hover:bg-moe-dark text-white font-bold px-6 py-3 rounded-xl shadow transition items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1468,7 +1468,7 @@
           if (headerRowIdx === r && (cell === 'مجموع' || cell === 'المجموع')) {
             totalCol = c;
           }
-          if (headerRowIdx === r && cell.includes('النهاية العظمى')) {
+          if (headerRowIdx === r && (/النهاية\s*العظم[ىي]/.test(cell) || cell.includes('النهاية العظمى') || cell.includes('النهاية العظمي'))) {
             maxCol = c;
           }
         }
@@ -1663,212 +1663,226 @@
     }
 
 
-    /* ================= دعم PDF: إشعار الفترة وكشف الفصل ================= */
-    // حروف تقارير نور مرتبة كترتيب Unicode Presentation Forms-B (بدءاً من FE81)
+    /* ================= دعم PDF: إشعار الفترة (ترميز نور غير القياسي) ================= */
+    const NOOR_PDF_ARABIC_MAP = {
+      0x2ef: 'ء', 0x381: 'آ', 0x383: 'أ', 0x385: 'أ', 0x387: 'إ', 0x38b: 'ئ',
+      0x38d: 'ا', 0x38e: 'ا', 0x38f: 'ب', 0x391: 'ب', 0x393: 'ة', 0x394: 'ة',
+      0x395: 'ت', 0x397: 'ت', 0x39b: 'ث', 0x39d: 'ج', 0x39f: 'ج',
+      0x3a1: 'ح', 0x3a2: 'ح', 0x3a3: 'ح', 0x3a7: 'خ', 0x3a9: 'د', 0x3ab: 'ذ',
+      0x3ad: 'ر', 0x3af: 'ز', 0x3b1: 'س', 0x3b3: 'س', 0x3b7: 'ش', 0x3bb: 'ص',
+      0x3bf: 'ض', 0x3c1: 'ط', 0x3c5: 'ظ', 0x3c9: 'ع', 0x3cb: 'ع', 0x3cc: 'ع',
+      0x3cf: 'ع', 0x3d0: 'غ', 0x3d1: 'ف', 0x3d3: 'ف', 0x3d4: 'ف',
+      0x3d7: 'ق', 0x3d8: 'ق', 0x3d9: 'ق', 0x3db: 'ك',
+      0x3dd: 'ل', 0x3df: 'ل', 0x3e0: 'ل', 0x3e1: 'م', 0x3e3: 'م',
+      0x3e5: 'ن', 0x3e7: 'ن', 0x3e9: 'ن', 0x3ea: 'ن', 0x3eb: 'ه', 0x3ec: 'ه',
+      0x3ed: 'و', 0x3ef: 'و', 0x3f0: 'ى', 0x3f1: 'ى', 0x3f2: 'ي', 0x3f3: 'ي',
+      0x3f7: 'ل', 0x3f9: 'ي', 0x3fb: 'ي', 0x3fc: 'ل'
+    };
+
     function decodeNoorPdfText(raw) {
-      if (!/[\u02e0-\u03fc\u0bcc]/.test(raw)) return raw.replace(/\u001d/g, ':').trim();
-      const punct = { '\u0003': ' ', '\u001d': ':', '\u0010': '-', '\u0011': '.', '\u0012': '/', '\u0bcc': 'الله', '\u02ef': 'ء' };
-      return Array.from(raw).reverse().map((ch) => {
-        const code = ch.charCodeAt(0);
-        if (code >= 0x381 && code <= 0x3fc) return String.fromCharCode(code - 0x381 + 0xfe81).normalize('NFKC');
-        return punct[ch] || ch;
-      }).join('')
-        .replace(/\d+(\.\d+)?/g, (m) => Array.from(m).reverse().join(''))
-        .replace(/\s+/g, ' ').trim();
+      let mapped = '';
+      for (let i = 0; i < raw.length; i++) {
+        const code = raw.charCodeAt(i);
+        if (NOOR_PDF_ARABIC_MAP[code]) mapped += NOOR_PDF_ARABIC_MAP[code];
+        else if (code === 0x03 || code === 0x1d || code === 0x10) mapped += ' ';
+        else mapped += raw[i];
+      }
+      // عكس النص كاملاً ثم إصلاح الأرقام (ترميز نور يخزّن العربية بالاتجاه المرئي)
+      const rev = mapped.split('').reverse().join('');
+      return rev.replace(/\d+\.?\d*/g, (m) => m.split('').reverse().join(''));
     }
 
-    // تجميع عناصر الصفحة في أسطر (من الأعلى للأسفل، ومن اليمين لليسار)
-    function pdfItemsToLines(items) {
-      const lines = [];
-      items.forEach((it) => {
-        const text = decodeNoorPdfText(it.str);
-        if (!text) return;
-        const x = it.transform[4] + (it.width || 0) / 2;
-        const y = it.transform[5];
-        let line = lines.find((l) => Math.abs(l.y - y) < 2.5);
-        if (!line) lines.push((line = { y, items: [] }));
-        line.items.push({ x, text });
-      });
-      lines.sort((a, b) => b.y - a.y);
-      lines.forEach((l) => {
-        l.items.sort((a, b) => b.x - a.x);
-        l.text = l.items.map((i) => i.text).join(' ');
-      });
-      return lines;
+    function detectBlockedCertificate(text) {
+      const t = text || '';
+      // أمثلة من نور: «الشهادة المعتمدة تم حجزها لوجود رسوم دراسية مستحقة...»
+      // و«هذا إشعار بنتيجة الطالب ولا يعد شهادة»
+      return (
+        /تم\s*حجزها|حجزها\s*لوجود|شهادة\s*محجوب|محجوبة|حجز\s*الشهادة|إشعار\s*بحجز|رسوم\s*دراسية\s*مستحق|لا\s*يعد\s*شهادة|ولا\s*يعد\s*شهادة|لا\s*يمكن\s*إصدار|يحظر\s*إصدار|موقوف\s*عن\s*الإصدار|لا\s*توجد\s*درجات|الشهادة\s*المعتمدة\s*تم/.test(t)
+      );
     }
 
-    function parseNoorPdfPage(lines) {
-      const all = lines.flatMap((l) => l.items);
-      const isSemester = lines.some((l) => /كشف درجات|اسم المدرسة/.test(l.text));
-      const lineWith = (re) => lines.find((l) => l.items.some((i) => re.test(i.text)));
-      // القيمة المجاورة (يساراً) لعنوان في السطر نفسه
-      const valueFor = (re) => {
-        const line = lineWith(re);
-        if (!line) return '';
-        const at = line.items.findIndex((i) => re.test(i.text));
-        const next = line.items.slice(at + 1).find((i) => i.text !== ':');
-        return next ? next.text : '';
-      };
-      const arabic = /[\u0621-\u064a]/;
+    function parsePeriodPdfPageText(rawText) {
+      const text = decodeNoorPdfText(rawText);
+      if (!text.includes('إشعار') && !text.includes('فترة') && !/اسم\s*الطالب/.test(text)) {
+        // قد يكون كشف فصل — غير مدعوم من PDF حالياً
+        if (text.includes('كشف') && text.includes('درجات')) {
+          return { skip: true, skipReason: 'semester_pdf_unsupported', name: '' };
+        }
+      }
 
-      const name = valueFor(/^اسم الطالب/);
-      if (!arabic.test(name)) return null;
+      let studentName = '';
+      let m = text.match(/اسم\s*الطالب\s*[:\s]*([ء-ي][ء-ي\s]{4,60}?)(?=\n|إشعار|ثانوية|رقم|$)/);
+      if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
+      if (!studentName || studentName.length < 4) {
+        m = text.match(/([ء-ي][ء-ي\s]{8,50}?)\s*اسم\s*الطالب/);
+        if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
+      }
+      if (!studentName || studentName.length < 4) {
+        // محاولة التقاط اسم من صفحة محجوبة
+        m = text.match(/الطالب\s*[:\s]*([ء-ي][ء-ي\s]{5,50}?)(?=\n|رقم|$)/);
+        if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
+      }
 
-      const sectionLine = lineWith(isSemester ? /^الفصل\s*:/ : /^الفصل$/);
-      const section = (sectionLine && sectionLine.items.find((i) => /^\d+$/.test(i.text)) || {}).text || '1';
+      if (detectBlockedCertificate(text)) {
+        return {
+          skip: true,
+          skipReason: 'blocked_certificate',
+          name: studentName || 'طالب (غير مسمّى)',
+          detail: 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
+        };
+      }
 
-      const gradeSource = isSemester
-        ? (all.find((i) => i.text.includes('كشف درجات') || i.text.includes('إشعار درجات')) || {}).text || ''
-        : valueFor(/^الصف$/);
-      let grade = gradeSource.replace(/^.*?-\s*/, '').replace(/ى(?=\s|$)/g, 'ي').trim() || DEFAULT_META.gradeLabel;
+      if (!studentName || studentName.length < 4) return null;
 
-      // الأعمدة من عناوين الجدول
-      const scoreHead = all.find((i) => (isSemester ? i.text === 'المجموع' : i.text === 'مجموع'));
-      const maxHead = all.find((i) => i.text === 'العظمى');
-      const startIdx = lines.findIndex((l) => l.items.some((i) => (isSemester ? i.text === 'المواد الدراسية' : i.text === 'العظمى')));
-      const numberAt = (line, head) => {
-        const item = head && line.items.find((i) => Math.abs(i.x - head.x) < 14 && /^\d+(\.\d+)?$/.test(i.text));
-        return item ? Number(item.text) : null;
-      };
+      let classNum = '';
+      m = text.match(/الفصل\s*[:\s]*(\d+)/);
+      if (m) classNum = m[1];
+      if (!classNum) {
+        m = text.match(/(\d+)\s*الفصل/);
+        if (m) classNum = m[1];
+      }
 
-      const subjects = {};
+      let grade = 'الأول الثانوي';
+      if (/الثاني\s*الثانوي|ثاني\s*ثانوي/.test(text)) grade = 'الثاني الثانوي';
+      else if (/الثالث\s*الثانوي|ثالث\s*ثانوي/.test(text)) grade = 'الثالث الثانوي';
+      else if (/الأول\s*الثانوي|اول\s*الثانوي|الول\s*الثانوي/.test(text)) grade = 'الأول الثانوي';
+      else if (/متوسط|ابتدائي/.test(text)) grade = '';
+
+      let eduAdmin = '';
+      let schoolName = '';
+      m = text.match(/الإدارة\s*العامة\s*للتعليم[^\n]{0,40}/);
+      if (m) eduAdmin = m[0].replace(/\s+/g, ' ').trim();
+      else if (/القصيم/.test(text)) eduAdmin = 'الإدارة العامة للتعليم بمنطقة القصيم';
+      m = text.match(/ثانوية\s+[ء-ي\s]{2,30}?مسارات/);
+      if (m) schoolName = m[0].replace(/\s+/g, ' ').trim();
+      else {
+        m = text.match(/(ثانوية|متوسطة|ابتدائية)\s+[ء-ي][ء-ي\s]{2,25}/);
+        if (m) schoolName = m[0].replace(/\s+/g, ' ').trim();
+      }
+
+      const subjectDefs = [
+        { re: /التربية\s*الصحية[^\n]{0,20}/, name: 'التربية الصحية والدينية' },
+        { re: /التفكير\s*الناقد/, name: 'التفكير الناقد' },
+        { re: /التقنية\s*الرقمية/, name: 'التقنية الرقمية' },
+        { re: /القرآن\s*الكريم[^\n]{0,20}/, name: 'القرآن الكريم والتفسير' },
+        { re: /ال[أا]?ح[يى]اء/, name: 'الأحياء' },
+        { re: /اللغة\s*ال[اإ]?نجليز[يةه]+/, name: 'اللغة الإنجليزية' },
+        { re: /الرياضيات/, name: 'الرياضيات' },
+        { re: /الكفايات\s*اللغوية/, name: 'الكفايات اللغوية' },
+        { re: /الكيمياء/, name: 'الكيمياء' }
+      ];
+
+      const subjMap = {};
       let totalScore = 0;
       let totalMax = 0;
-      let declaredTotal = null;
-      for (let r = startIdx + 1; startIdx >= 0 && r < lines.length; r++) {
-        const line = lines[r];
-        if (/Section Ranking|الترتيب على|درجة المواظبة/.test(line.text)) break;
-        const label = line.items[0];
-        if (label.text === 'المجموع' && !isSemester) {
-          declaredTotal = numberAt(line, scoreHead);
-          break;
+
+      subjectDefs.forEach((def) => {
+        const match = text.match(def.re);
+        if (!match) return;
+        const idx = match.index + match[0].length;
+        const after = text.slice(idx, idx + 120);
+        const nums = after.match(/\d+\.?\d*/g);
+        if (!nums || nums.length < 2) return;
+        const n = nums.map(Number);
+        // بعد عكس الصفحة: آخر رقم = النهاية العظمى، قبل الأخير = المجموع
+        let mx = n[n.length - 1];
+        let sc = n[n.length - 2];
+        if (mx < sc) { const t = mx; mx = sc; sc = t; }
+        // تجاهل صف المجموع الكلي
+        if (mx >= 200) return;
+        if (mx > 0 && sc >= 0 && sc <= mx + 1) {
+          const clean = cleanSubjectName(def.name);
+          const percent = (sc / mx) * 100;
+          subjMap[clean] = { score: sc, max: mx, percent };
+          totalScore += sc;
+          totalMax += mx;
         }
-        const score = numberAt(line, scoreHead);
-        const max = isSemester ? 100 : numberAt(line, maxHead);
-        const subject = cleanSubjectName(label.text);
-        if (!arabic.test(subject) || score === null || !max) continue;
-        subjects[subject] = { score, max, percent: (score / max) * 100 };
-        totalScore += score;
-        totalMax += max;
-      }
+      });
 
-      let overallPercent = totalMax > 0 ? (totalScore / totalMax) * 100 : 0;
-      if (isSemester) {
-        const average = Number(valueFor(/^المعدل\s*:/));
-        if (average > 0 && average <= 100) overallPercent = average;
+      if (Object.keys(subjMap).length === 0) {
+        return {
+          skip: true,
+          skipReason: detectBlockedCertificate(text) ? 'blocked_certificate' : 'no_grades_table',
+          name: studentName,
+          detail: detectBlockedCertificate(text)
+            ? 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
+            : 'لا يحتوي جدول درجات قابل للقراءة'
+        };
       }
-
-      // اسم المدير في السطر التالي لعنوانه
-      let principal = '';
-      const pIdx = lines.findIndex((l) => l.items.some((i) => /^(قائد|مدير) المدرسة/.test(i.text)));
-      if (pIdx >= 0) {
-        const head = lines[pIdx].items.find((i) => /^(قائد|مدير) المدرسة/.test(i.text));
-        const found = lines.slice(pIdx + 1, pIdx + 4).flatMap((l) => l.items)
-          .find((i) => Math.abs(i.x - head.x) < 60 && i.text !== 'الختم');
-        principal = found ? found.text : '';
-      }
-      const title = (re) => (all.find((i) => re.test(i.text)) || {}).text || '';
-      const meta = extractReportMetaFromRows([[
-        title(/^14\d\d\s*-\s*14\d\d$/),
-        title(/^(كشف درجات )?الفصل (الأول|الثاني|الثالث)/),
-        title(/^إشعار\s+(ال)?فترة/),
-        principal ? `مدير المدرسة ${principal}` : ''
-      ]]);
-
-      const school = isSemester
-        ? valueFor(/^اسم المدرسة/)
-        : (all.find((i) => i.x > 380 && /^(ثانوية|متوسطة|ابتدائية|مدرسة|مجمع)/.test(i.text)) || {}).text || '';
 
       return {
-        type: isSemester ? 'semester' : 'period',
-        name,
-        grade,
-        className: normalizeClassLabel(grade, section),
-        subjects,
+        name: studentName,
+        grade: grade || 'الأول الثانوي',
+        className: normalizeClassLabel(grade || 'الأول الثانوي', classNum || '1'),
+        subjects: subjMap,
         totalScore: Math.round(totalScore * 10) / 10,
         totalMax: Math.round(totalMax * 10) / 10,
-        overallPercent,
-        mismatch: declaredTotal !== null && Math.abs(declaredTotal - totalScore) > 0.01,
-        eduAdmin: title(/العامة للتعليم/),
-        schoolName: school,
-        meta
+        overallPercent: totalMax > 0 ? (totalScore / totalMax) * 100 : 0,
+        eduAdmin,
+        schoolName
       };
     }
 
-    async function parseNoorPdf(arrayBuffer) {
-      if (typeof pdfjsLib === 'undefined') throw new Error('مكتبة PDF غير محمّلة');
+    async function parsePeriodPdf(arrayBuffer) {
+      if (typeof pdfjsLib === 'undefined') {
+        throw new Error('مكتبة PDF غير محمّلة');
+      }
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       const students = [];
-      const skipped = [];
       const subjectsSet = new Set();
       const classesSet = new Set();
-      let first = null;
+      let detectedGrade = '';
+      let detectedEduAdmin = '';
+      let detectedSchoolName = '';
+
+      const skipped = [];
 
       for (let i = 1; i <= pdf.numPages; i++) {
-        const content = await (await pdf.getPage(i)).getTextContent();
-        const parsed = parseNoorPdfPage(pdfItemsToLines(content.items));
-        if (!parsed || !Object.keys(parsed.subjects).length || parsed.mismatch) {
-          skipped.push(parsed ? parsed.name : `صفحة ${i}`);
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const raw = content.items.map((it) => it.str).join('\n');
+        const parsed = parsePeriodPdfPageText(raw);
+        if (!parsed) continue;
+
+        if (parsed.skip) {
+          skipped.push({
+            name: parsed.name || ('صفحة ' + i),
+            reason: parsed.detail || (
+              parsed.skipReason === 'blocked_certificate'
+                ? 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
+                : 'لا يحتوي جدول درجات قابل للقراءة'
+            )
+          });
           continue;
         }
-        first = first || parsed;
+
+        if (!detectedGrade && parsed.grade) detectedGrade = parsed.grade;
+        if (!detectedEduAdmin && parsed.eduAdmin) detectedEduAdmin = parsed.eduAdmin;
+        if (!detectedSchoolName && parsed.schoolName) detectedSchoolName = parsed.schoolName;
         classesSet.add(parsed.className);
         Object.keys(parsed.subjects).forEach((s) => subjectsSet.add(s));
-        const { name, className, subjects, totalScore, totalMax, overallPercent } = parsed;
-        students.push({ name, className, subjects, totalScore, totalMax, overallPercent });
+        students.push({
+          name: parsed.name,
+          className: parsed.className,
+          subjects: parsed.subjects,
+          totalScore: parsed.totalScore,
+          totalMax: parsed.totalMax,
+          overallPercent: parsed.overallPercent
+        });
       }
 
       return {
         students,
-        skipped,
         subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
         classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
-        reportType: first ? first.type : 'period',
-        gradeLabel: first ? first.grade : DEFAULT_META.gradeLabel,
-        eduAdmin: first ? first.eduAdmin : '',
-        schoolName: first ? first.schoolName : '',
-        reportMeta: first ? first.meta : {}
+        reportType: 'period',
+        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
+        eduAdmin: detectedEduAdmin,
+        schoolName: detectedSchoolName,
+        skipped
       };
     }
 
-
-
-    /* قراءة المدير والعام والفصل والفترة من الورقة */
-    function extractReportMetaFromRows(rows) {
-      const out = { principalName: '', academicYear: '', term: '', period: '' };
-      rows.forEach((row) => (row || []).forEach((v) => {
-        const cell = String(v ?? '').replace(/[<>]/g, '').trim();
-        if (!cell) return;
-        let m;
-        if (!out.principalName && (m = cell.match(/^(?:مدير|قائد)\s+المدرسة\s*[:\/]?\s+([\s\S]+)$/))) {
-          out.principalName = m[1].replace(/\s+/g, ' ').trim();
-        }
-        if (!out.academicYear && (m = cell.match(/^(14\d\d)\s*-\s*(14\d\d)(\s*هـ)?$/))) {
-          out.academicYear = `العام الدراسي ${m[1]}-${m[2]}هـ`;
-        }
-        if (!out.term && (m = cell.match(/^(?:كشف درجات )?الفصل (?:الدراسي )?(الأول|الثاني|الثالث)(?=$|\s*-)/))) {
-          out.term = `الفصل الدراسي ${m[1]}`;
-        }
-        if (!out.period && /^إشعار\s+(ال)?فترة/.test(cell)) out.period = cell;
-      }));
-      return out;
-    }
-
-    /* المعدل الرسمي كما يحسبه نور في كشف الفصل */
-    function extractOfficialAverage(rows) {
-      for (const row of rows) {
-        if (!row) continue;
-        const c = row.findIndex((v) => /^المعدل\s*:?$/.test(String(v ?? '').trim()));
-        if (c === -1) continue;
-        for (let k = c - 1; k >= 0; k--) {
-          const val = String(row[k] ?? '').trim();
-          if (!val) continue;
-          const n = Number(val);
-          return n >= 0 && n <= 100 ? n : null;
-        }
-      }
-      return null;
-    }
 
     function parseNoorWorkbook(workbook) {
       const students = [];
@@ -1878,7 +1892,6 @@
       let detectedGrade = '';
       let detectedEduAdmin = '';
       let detectedSchoolName = '';
-      let reportMeta = null;
 
       workbook.SheetNames.forEach((sheetName) => {
         const sheet = workbook.Sheets[sheetName];
@@ -1898,12 +1911,6 @@
 
         const parsed = sheetType === 'semester' ? parseSemesterSheet(rows) : parsePeriodSheet(rows);
         if (!parsed) return;
-
-        if (!reportMeta) reportMeta = extractReportMetaFromRows(rows);
-        if (sheetType === 'semester') {
-          const average = extractOfficialAverage(rows);
-          if (average !== null) parsed.overallPercent = average;
-        }
 
         if (!detectedGrade && parsed.grade) detectedGrade = parsed.grade;
         classesSet.add(parsed.className);
@@ -1925,9 +1932,8 @@
         reportType: detectedType,
         gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
         eduAdmin: detectedEduAdmin,
-        schoolName: detectedSchoolName,
-        reportMeta: reportMeta || {}
-        };
+        schoolName: detectedSchoolName
+      };
     }
 
     /* ================= بناء الكليشة والتذييل الرسمي ================= */
@@ -2837,9 +2843,9 @@
             let parsed;
 
             if (isPdf) {
-              parsed = await parseNoorPdf(data.buffer);
+              parsed = await parsePeriodPdf(data.buffer);
               if (!parsed || parsed.students.length === 0) {
-                showStatus('لم يتم العثور على بيانات طلاب في ملف PDF.', 'error');
+                showStatus('لم يتم العثور على بيانات إشعار فترة في ملف PDF. حالياً يُدعم إشعار الفترة فقط من PDF (كشف الفصل من Excel).', 'error');
                 return;
               }
             } else {
@@ -2857,20 +2863,14 @@
             appState.reportType = parsed.reportType || 'period';
             if (parsed.gradeLabel) appState.meta.gradeLabel = parsed.gradeLabel;
 
-                    const info = parsed.reportMeta;
-                    appState.meta.academicYear = info.academicYear || DEFAULT_META.academicYear;
-                    appState.meta.term = info.term || DEFAULT_META.term;
-                    appState.meta.period = info.period || DEFAULT_META.period;
-
+            const prevSchool = (appState.settings.schoolName || '').trim();
             if (parsed.eduAdmin) appState.settings.eduAdmin = parsed.eduAdmin;
-            const previousSchool = appState.settings.schoolName;
-                    if (parsed.schoolName) appState.settings.schoolName = parsed.schoolName;
-            // عند تغير المدرسة لا نُبقي توقيعات المدرسة السابقة
-                    const schoolChanged = parsed.schoolName && parsed.schoolName !== previousSchool;
-                    if (schoolChanged) appState.settings.counselorName = '';
-                    if (info.principalName) appState.settings.principalName = info.principalName;
-                    else if (schoolChanged) appState.settings.principalName = '';
-                    saveSettingsLocally();
+            if (parsed.schoolName) {
+              const schoolChanged = prevSchool && parsed.schoolName.trim() !== prevSchool;
+              appState.settings.schoolName = parsed.schoolName;
+              if (schoolChanged) appState.settings.counselorName = '';
+            }
+            if (parsed.eduAdmin || parsed.schoolName) saveSettingsLocally();
 
             saveDataLocally();
             applySettingsToUI();
@@ -2885,7 +2885,16 @@
 
             const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
             const srcLabel = isPdf ? 'PDF' : 'Excel';
-            showStatus(`تم استيراد (${typeLabel} / ${srcLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.${parsed.skipped && parsed.skipped.length ? ` لم تُستورد درجات: ${parsed.skipped.join('، ')}.` : ''}`, 'success');
+            let msg = `تم استيراد (${typeLabel} / ${srcLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`;
+            if (parsed.skipped && parsed.skipped.length) {
+              const details = parsed.skipped
+                .slice(0, 5)
+                .map((s) => `${s.name} (${s.reason})`)
+                .join('؛ ');
+              const more = parsed.skipped.length > 5 ? ` وغيرها ${parsed.skipped.length - 5}` : '';
+              msg += ` — تُخطّي ${parsed.skipped.length} بدون درجات: ${details}${more}`;
+            }
+            showStatus(msg, parsed.skipped && parsed.skipped.length ? 'info' : 'success');
           } catch (err) {
             console.error(err);
             showStatus('حدث خطأ أثناء قراءة الملف. يرجى التأكد من سلامة الملف أو صيغته.', 'error');
@@ -2991,8 +3000,8 @@
       const openSettings = () => {
         document.getElementById('settingEduAdmin').value = appState.settings.eduAdmin || DEFAULT_SETTINGS.eduAdmin;
         document.getElementById('settingSchoolName').value = appState.settings.schoolName || DEFAULT_SETTINGS.schoolName;
-        document.getElementById('settingCounselorName').value = appState.settings.counselorName;
-        document.getElementById('settingPrincipalName').value = appState.settings.principalName;
+        document.getElementById('settingCounselorName').value = appState.settings.counselorName || DEFAULT_SETTINGS.counselorName;
+        document.getElementById('settingPrincipalName').value = appState.settings.principalName || DEFAULT_SETTINGS.principalName;
         settingsModal.classList.remove('hidden');
       };
       const closeSettings = () => settingsModal.classList.add('hidden');
@@ -3003,8 +3012,8 @@
       document.getElementById('saveSettingsBtn')?.addEventListener('click', () => {
         appState.settings.eduAdmin = document.getElementById('settingEduAdmin').value.trim() || DEFAULT_SETTINGS.eduAdmin;
         appState.settings.schoolName = document.getElementById('settingSchoolName').value.trim() || DEFAULT_SETTINGS.schoolName;
-        appState.settings.counselorName = document.getElementById('settingCounselorName').value.trim();
-        appState.settings.principalName = document.getElementById('settingPrincipalName').value.trim();
+        appState.settings.counselorName = document.getElementById('settingCounselorName').value.trim() || DEFAULT_SETTINGS.counselorName;
+        appState.settings.principalName = document.getElementById('settingPrincipalName').value.trim() || DEFAULT_SETTINGS.principalName;
         saveSettingsLocally();
         applySettingsToUI();
         if (appState.students.length) renderAllReports();
