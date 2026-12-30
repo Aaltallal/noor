@@ -31,12 +31,6 @@
 
   <!-- مكتبة SheetJS لقراءة وتصدير ملفات Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (typeof pdfjsLib !== 'undefined') {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
 
   <!-- مكتبة Chart.js للرسوم البيانية -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -258,134 +252,6 @@
       font-weight: 600;
     }
 
-
-    /* ===== عرض الجوال: قوائم/بطاقات سلسة ===== */
-    .mobile-cards { display: none; }
-    .desktop-only-table { display: block; }
-
-    @media (max-width: 768px) {
-      .desktop-only-table { display: none !important; }
-      .mobile-cards { display: block !important; }
-
-      /* شريط التبويبات قابل للتمرير */
-      nav.tab-nav-scroll {
-        display: flex !important;
-        flex-wrap: nowrap !important;
-        overflow-x: auto !important;
-        -webkit-overflow-scrolling: touch;
-        gap: 0.5rem;
-        padding-bottom: 0.25rem;
-      }
-      nav.tab-nav-scroll .tab-btn {
-        flex: 0 0 auto;
-        white-space: nowrap;
-        font-size: 12px !important;
-        padding: 0.55rem 0.85rem !important;
-      }
-
-      /* بطاقة طالب */
-      .m-card {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 12px 14px;
-        margin-bottom: 10px;
-        box-shadow: 0 1px 3px rgba(15,23,42,0.04);
-      }
-      .m-card-head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 8px;
-        padding-bottom: 8px;
-        border-bottom: 1px solid #f1f5f9;
-      }
-      .m-card-name {
-        font-weight: 800;
-        font-size: 14px;
-        color: #0f172a;
-        line-height: 1.35;
-      }
-      .m-card-meta {
-        font-size: 11px;
-        font-weight: 700;
-        color: #0f5c4d;
-        margin-top: 2px;
-      }
-      .m-card-total {
-        text-align: left;
-        flex-shrink: 0;
-      }
-      .m-card-total .num {
-        font-size: 16px;
-        font-weight: 800;
-        color: #0f5c4d;
-        display: block;
-        direction: ltr;
-      }
-      .m-card-total .lbl {
-        font-size: 10px;
-        color: #64748b;
-        font-weight: 600;
-      }
-      .m-subj-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
-      }
-      .m-subj-item {
-        background: #f8fafc;
-        border-radius: 8px;
-        padding: 6px 8px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 4px;
-        min-height: 36px;
-      }
-      .m-subj-item.weak {
-        background: #fef2f2;
-      }
-      .m-subj-name {
-        font-size: 11px;
-        font-weight: 700;
-        color: #334155;
-        line-height: 1.2;
-      }
-      .m-subj-val {
-        font-size: 13px;
-        font-weight: 800;
-        color: #0f172a;
-        white-space: nowrap;
-      }
-      .m-section-title {
-        font-size: 13px;
-        font-weight: 800;
-        color: #0f5c4d;
-        background: #e6f4f1;
-        border-radius: 10px;
-        padding: 8px 12px;
-        margin: 12px 0 10px;
-        text-align: center;
-      }
-      .sheet-page {
-        padding: 10px !important;
-        margin-bottom: 12px !important;
-        border-radius: 12px !important;
-      }
-      .official-header, .official-footer {
-        display: none !important;
-      }
-      /* إخفاء كليشة التقارير على الشاشة للجوال — تظهر عند الطباعة */
-    }
-
-    @media print {
-      .mobile-cards { display: none !important; }
-      .desktop-only-table { display: block !important; }
-      .official-header, .official-footer { display: block !important; }
-    }
-
     /* قواعد الطباعة الطولية A4 Portrait */
     @page {
       size: A4 portrait;
@@ -560,14 +426,14 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- زر استيراد ملف (Excel / PDF) -->
+        <!-- زر استيراد ملف إكسل -->
         <label for="excelFileInput" class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
-          استيراد ملف (Excel / PDF)
+          استيراد ملف إكسل
         </label>
-        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.pdf,application/pdf" class="hidden" />
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" />
 
         <!-- زر تغيير الشعار -->
         <label for="logoFileInput" class="cursor-pointer bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5">
@@ -623,7 +489,7 @@
       </div>
       <h2 class="text-xl font-extrabold text-slate-800 mb-2">مرحباً بك في نظام تحليل نتائج الطلاب</h2>
       <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6">
-        قم باستيراد ملف نظام نور — Excel أو PDF لإشعار الفترة (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span>) وExcel لكشف الفصل (<span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) — لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً.
+        قم باستيراد ملف إكسل نظام نور (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span> أو <span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) لتوليد التقارير الستة والرسوم البيانية فوراً مع حفظ البيانات محلياً في متصفحك.
       </p>
       <label for="excelFileInput" class="inline-flex cursor-pointer bg-moe hover:bg-moe-dark text-white font-bold px-6 py-3 rounded-xl shadow transition items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -743,7 +609,7 @@
       </div>
 
       <!-- شريط التبويبات الستة -->
-      <nav class="no-print tab-nav-scroll bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
+      <nav class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
         <button type="button" data-tab="tab-classes-scores" class="tab-btn active-tab bg-moe text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
           1. الفصول (بالدرجات)
         </button>
@@ -859,14 +725,6 @@
       period: 'إشعار الفترة الثانية',
       gradeLabel: 'الأول الثانوي'
     };
-
-    /**
-     * رابط تطبيق Google Apps Script المرتبط بجدول الإحصائيات.
-     * بعد نشر السكربت (الخطوات في الدليل) الصق الرابط هنا بين علامتي الاقتباس.
-     * مثال: 'https://script.google.com/macros/s/XXXX/exec'
-     * اتركه فارغاً لتعطيل الإرسال.
-     */
-    const USAGE_STATS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwJcinS-1zGU6N-O5aijs2ejN_K-ZzEcXIk3y-ujLuEmEtNvnuvDLPIIPUJjAFYauHJ/exec';
 
     const appState = {
       students: [],
@@ -1468,7 +1326,7 @@
           if (headerRowIdx === r && (cell === 'مجموع' || cell === 'المجموع')) {
             totalCol = c;
           }
-          if (headerRowIdx === r && (/النهاية\s*العظم[ىي]/.test(cell) || cell.includes('النهاية العظمى') || cell.includes('النهاية العظمي'))) {
+          if (headerRowIdx === r && cell.includes('النهاية العظمى')) {
             maxCol = c;
           }
         }
@@ -1537,374 +1395,18 @@
       return 'period';
     }
 
-    /* استخراج اسم الإدارة التعليمية واسم المدرسة من صفوف ملف نور */
-    function extractSchoolMetaFromRows(rows) {
-      let eduAdmin = '';
-      let schoolName = '';
-      if (!rows || !rows.length) return { eduAdmin, schoolName };
-
-      const scanLimit = Math.min(rows.length, 25);
-      for (let r = 0; r < scanLimit; r++) {
-        const row = rows[r];
-        if (!row) continue;
-        for (let c = 0; c < row.length; c++) {
-          const cell = String(row[c] ?? '').trim();
-          if (!cell) continue;
-
-          // الإدارة التعليمية / المنطقة
-          if (!eduAdmin && (cell.includes('الإدارة العامة للتعليم') || cell.includes('إدارة التعليم'))) {
-            eduAdmin = cell.replace(/\s+/g, ' ').trim();
-          }
-
-          // اسم المدرسة من وسم "اسم المدرسة"
-          if (!schoolName && (cell === 'اسم المدرسة:' || cell === 'اسم المدرسة' || cell === 'School Name:' || cell === 'School Name')) {
-            // ابحث عن قيمة عربية مجاورة
-            for (let k = 0; k < row.length; k++) {
-              if (k === c) continue;
-              const val = String(row[k] ?? '').trim();
-              if (val && /[\u0600-\u06FF]/.test(val) && !val.includes('اسم') && !val.includes('School') && val.length > 3) {
-                schoolName = val;
-                break;
-              }
-            }
-          }
-        }
-      }
-
-      // إشعار الفترة: غالباً اسم المدرسة في صف ثابت قرب الإدارة
-      if (!schoolName) {
-        for (let r = 0; r < scanLimit; r++) {
-          const row = rows[r];
-          if (!row) continue;
-          for (let c = 0; c < row.length; c++) {
-            const cell = String(row[c] ?? '').trim();
-            if (
-              cell &&
-              /[\u0600-\u06FF]/.test(cell) &&
-              (cell.includes('ثانوية') || cell.includes('متوسطة') || cell.includes('ابتدائية') || cell.includes('مدرسة') || cell.includes('مسارات')) &&
-              !cell.includes('الإدارة') &&
-              !cell.includes('التعليم بمنطقة') &&
-              cell.length > 4
-            ) {
-              schoolName = cell.replace(/\s+/g, ' ').trim();
-              break;
-            }
-          }
-          if (schoolName) break;
-        }
-      }
-
-      return { eduAdmin, schoolName };
-    }
-
-    /**
-     * إرسال اسم الإدارة والمدرسة فقط إلى Google Sheet عبر Apps Script.
-     * لا يُرسل أي درجات أو أسماء طلاب.
-     * الطريقة: GET مع معاملات في الرابط (الأكثر توافقاً مع Google Apps Script).
-     * يُرسل مرة واحدة لكل مدرسة في اليوم من نفس المتصفح.
-     */
-    function reportUsageToSheet(eduAdmin, schoolName, reportType) {
-      const url = String(USAGE_STATS_SCRIPT_URL || '').trim();
-      if (!url) {
-        console.info('[إحصائيات] USAGE_STATS_SCRIPT_URL فارغ — لم يُرسل شيء. الصق رابط Apps Script في الملف.');
-        return;
-      }
-
-      const admin = String(eduAdmin || appState.settings.eduAdmin || '').trim();
-      const school = String(schoolName || appState.settings.schoolName || '').trim();
-      if (!admin && !school) {
-        console.warn('[إحصائيات] لا يوجد اسم إدارة ولا مدرسة للإرسال.');
-        return;
-      }
-
-      const typeLabel =
-        reportType === 'semester' || reportType === 'كشف فصل' ? 'كشف فصل' : 'إشعار فترة';
-
-      const dayKey = new Date().toISOString().slice(0, 10);
-      const dedupeKey = `alryan_usage_${dayKey}_${school}_${admin}`;
-      try {
-        if (localStorage.getItem(dedupeKey) === '1') {
-          console.info('[إحصائيات] تم الإرسال مسبقاً اليوم لهذه المدرسة — تخطي.');
-          return;
-        }
-      } catch (e) {}
-
-      // بناء رابط GET
-      const params = new URLSearchParams({
-        eduAdmin: admin,
-        schoolName: school,
-        reportType: typeLabel,
-        date: new Date().toISOString()
-      });
-      const fullUrl = url + (url.includes('?') ? '&' : '?') + params.toString();
-
-      console.info('[إحصائيات] جاري الإرسال:', { admin, school, typeLabel });
-
-      // طريقة 1: fetch GET
-      fetch(fullUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' })
-        .then(() => {
-          try {
-            localStorage.setItem(dedupeKey, '1');
-          } catch (e) {}
-          console.info('[إحصائيات] تم إرسال الطلب.');
-        })
-        .catch((err) => {
-          console.warn('[إحصائيات] فشل fetch، تجربة صورة تتبع:', err);
-          // طريقة 2 احتياطية: طلب عبر صورة (يعمل حتى مع قيود بعض المتصفحات)
-          try {
-            const img = new Image();
-            img.referrerPolicy = 'no-referrer';
-            img.src = fullUrl + '&_img=1&_t=' + Date.now();
-            try {
-              localStorage.setItem(dedupeKey, '1');
-            } catch (e2) {}
-          } catch (e3) {}
-        });
-    }
-
-
-    /* ================= دعم PDF: إشعار الفترة (ترميز نور غير القياسي) ================= */
-    const NOOR_PDF_ARABIC_MAP = {
-      0x2ef: 'ء', 0x381: 'آ', 0x383: 'أ', 0x385: 'أ', 0x387: 'إ', 0x38b: 'ئ',
-      0x38d: 'ا', 0x38e: 'ا', 0x38f: 'ب', 0x391: 'ب', 0x393: 'ة', 0x394: 'ة',
-      0x395: 'ت', 0x397: 'ت', 0x39b: 'ث', 0x39d: 'ج', 0x39f: 'ج',
-      0x3a1: 'ح', 0x3a2: 'ح', 0x3a3: 'ح', 0x3a7: 'خ', 0x3a9: 'د', 0x3ab: 'ذ',
-      0x3ad: 'ر', 0x3af: 'ز', 0x3b1: 'س', 0x3b3: 'س', 0x3b7: 'ش', 0x3bb: 'ص',
-      0x3bf: 'ض', 0x3c1: 'ط', 0x3c5: 'ظ', 0x3c9: 'ع', 0x3cb: 'ع', 0x3cc: 'ع',
-      0x3cf: 'ع', 0x3d0: 'غ', 0x3d1: 'ف', 0x3d3: 'ف', 0x3d4: 'ف',
-      0x3d7: 'ق', 0x3d8: 'ق', 0x3d9: 'ق', 0x3db: 'ك',
-      0x3dd: 'ل', 0x3df: 'ل', 0x3e0: 'ل', 0x3e1: 'م', 0x3e3: 'م',
-      0x3e5: 'ن', 0x3e7: 'ن', 0x3e9: 'ن', 0x3ea: 'ن', 0x3eb: 'ه', 0x3ec: 'ه',
-      0x3ed: 'و', 0x3ef: 'و', 0x3f0: 'ى', 0x3f1: 'ى', 0x3f2: 'ي', 0x3f3: 'ي',
-      0x3f7: 'ل', 0x3f9: 'ي', 0x3fb: 'ي', 0x3fc: 'ل'
-    };
-
-    function decodeNoorPdfText(raw) {
-      let mapped = '';
-      for (let i = 0; i < raw.length; i++) {
-        const code = raw.charCodeAt(i);
-        if (NOOR_PDF_ARABIC_MAP[code]) mapped += NOOR_PDF_ARABIC_MAP[code];
-        else if (code === 0x03 || code === 0x1d || code === 0x10) mapped += ' ';
-        else mapped += raw[i];
-      }
-      // عكس النص كاملاً ثم إصلاح الأرقام (ترميز نور يخزّن العربية بالاتجاه المرئي)
-      const rev = mapped.split('').reverse().join('');
-      return rev.replace(/\d+\.?\d*/g, (m) => m.split('').reverse().join(''));
-    }
-
-    function detectBlockedCertificate(text) {
-      const t = text || '';
-      // أمثلة من نور: «الشهادة المعتمدة تم حجزها لوجود رسوم دراسية مستحقة...»
-      // و«هذا إشعار بنتيجة الطالب ولا يعد شهادة»
-      return (
-        /تم\s*حجزها|حجزها\s*لوجود|شهادة\s*محجوب|محجوبة|حجز\s*الشهادة|إشعار\s*بحجز|رسوم\s*دراسية\s*مستحق|لا\s*يعد\s*شهادة|ولا\s*يعد\s*شهادة|لا\s*يمكن\s*إصدار|يحظر\s*إصدار|موقوف\s*عن\s*الإصدار|لا\s*توجد\s*درجات|الشهادة\s*المعتمدة\s*تم/.test(t)
-      );
-    }
-
-    function parsePeriodPdfPageText(rawText) {
-      const text = decodeNoorPdfText(rawText);
-      if (!text.includes('إشعار') && !text.includes('فترة') && !/اسم\s*الطالب/.test(text)) {
-        // قد يكون كشف فصل — غير مدعوم من PDF حالياً
-        if (text.includes('كشف') && text.includes('درجات')) {
-          return { skip: true, skipReason: 'semester_pdf_unsupported', name: '' };
-        }
-      }
-
-      let studentName = '';
-      let m = text.match(/اسم\s*الطالب\s*[:\s]*([ء-ي][ء-ي\s]{4,60}?)(?=\n|إشعار|ثانوية|رقم|$)/);
-      if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
-      if (!studentName || studentName.length < 4) {
-        m = text.match(/([ء-ي][ء-ي\s]{8,50}?)\s*اسم\s*الطالب/);
-        if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
-      }
-      if (!studentName || studentName.length < 4) {
-        // محاولة التقاط اسم من صفحة محجوبة
-        m = text.match(/الطالب\s*[:\s]*([ء-ي][ء-ي\s]{5,50}?)(?=\n|رقم|$)/);
-        if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
-      }
-
-      if (detectBlockedCertificate(text)) {
-        return {
-          skip: true,
-          skipReason: 'blocked_certificate',
-          name: studentName || 'طالب (غير مسمّى)',
-          detail: 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
-        };
-      }
-
-      if (!studentName || studentName.length < 4) return null;
-
-      let classNum = '';
-      m = text.match(/الفصل\s*[:\s]*(\d+)/);
-      if (m) classNum = m[1];
-      if (!classNum) {
-        m = text.match(/(\d+)\s*الفصل/);
-        if (m) classNum = m[1];
-      }
-
-      let grade = 'الأول الثانوي';
-      if (/الثاني\s*الثانوي|ثاني\s*ثانوي/.test(text)) grade = 'الثاني الثانوي';
-      else if (/الثالث\s*الثانوي|ثالث\s*ثانوي/.test(text)) grade = 'الثالث الثانوي';
-      else if (/الأول\s*الثانوي|اول\s*الثانوي|الول\s*الثانوي/.test(text)) grade = 'الأول الثانوي';
-      else if (/متوسط|ابتدائي/.test(text)) grade = '';
-
-      let eduAdmin = '';
-      let schoolName = '';
-      m = text.match(/الإدارة\s*العامة\s*للتعليم[^\n]{0,40}/);
-      if (m) eduAdmin = m[0].replace(/\s+/g, ' ').trim();
-      else if (/القصيم/.test(text)) eduAdmin = 'الإدارة العامة للتعليم بمنطقة القصيم';
-      m = text.match(/ثانوية\s+[ء-ي\s]{2,30}?مسارات/);
-      if (m) schoolName = m[0].replace(/\s+/g, ' ').trim();
-      else {
-        m = text.match(/(ثانوية|متوسطة|ابتدائية)\s+[ء-ي][ء-ي\s]{2,25}/);
-        if (m) schoolName = m[0].replace(/\s+/g, ' ').trim();
-      }
-
-      const subjectDefs = [
-        { re: /التربية\s*الصحية[^\n]{0,20}/, name: 'التربية الصحية والدينية' },
-        { re: /التفكير\s*الناقد/, name: 'التفكير الناقد' },
-        { re: /التقنية\s*الرقمية/, name: 'التقنية الرقمية' },
-        { re: /القرآن\s*الكريم[^\n]{0,20}/, name: 'القرآن الكريم والتفسير' },
-        { re: /ال[أا]?ح[يى]اء/, name: 'الأحياء' },
-        { re: /اللغة\s*ال[اإ]?نجليز[يةه]+/, name: 'اللغة الإنجليزية' },
-        { re: /الرياضيات/, name: 'الرياضيات' },
-        { re: /الكفايات\s*اللغوية/, name: 'الكفايات اللغوية' },
-        { re: /الكيمياء/, name: 'الكيمياء' }
-      ];
-
-      const subjMap = {};
-      let totalScore = 0;
-      let totalMax = 0;
-
-      subjectDefs.forEach((def) => {
-        const match = text.match(def.re);
-        if (!match) return;
-        const idx = match.index + match[0].length;
-        const after = text.slice(idx, idx + 120);
-        const nums = after.match(/\d+\.?\d*/g);
-        if (!nums || nums.length < 2) return;
-        const n = nums.map(Number);
-        // بعد عكس الصفحة: آخر رقم = النهاية العظمى، قبل الأخير = المجموع
-        let mx = n[n.length - 1];
-        let sc = n[n.length - 2];
-        if (mx < sc) { const t = mx; mx = sc; sc = t; }
-        // تجاهل صف المجموع الكلي
-        if (mx >= 200) return;
-        if (mx > 0 && sc >= 0 && sc <= mx + 1) {
-          const clean = cleanSubjectName(def.name);
-          const percent = (sc / mx) * 100;
-          subjMap[clean] = { score: sc, max: mx, percent };
-          totalScore += sc;
-          totalMax += mx;
-        }
-      });
-
-      if (Object.keys(subjMap).length === 0) {
-        return {
-          skip: true,
-          skipReason: detectBlockedCertificate(text) ? 'blocked_certificate' : 'no_grades_table',
-          name: studentName,
-          detail: detectBlockedCertificate(text)
-            ? 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
-            : 'لا يحتوي جدول درجات قابل للقراءة'
-        };
-      }
-
-      return {
-        name: studentName,
-        grade: grade || 'الأول الثانوي',
-        className: normalizeClassLabel(grade || 'الأول الثانوي', classNum || '1'),
-        subjects: subjMap,
-        totalScore: Math.round(totalScore * 10) / 10,
-        totalMax: Math.round(totalMax * 10) / 10,
-        overallPercent: totalMax > 0 ? (totalScore / totalMax) * 100 : 0,
-        eduAdmin,
-        schoolName
-      };
-    }
-
-    async function parsePeriodPdf(arrayBuffer) {
-      if (typeof pdfjsLib === 'undefined') {
-        throw new Error('مكتبة PDF غير محمّلة');
-      }
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      const students = [];
-      const subjectsSet = new Set();
-      const classesSet = new Set();
-      let detectedGrade = '';
-      let detectedEduAdmin = '';
-      let detectedSchoolName = '';
-
-      const skipped = [];
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        const raw = content.items.map((it) => it.str).join('\n');
-        const parsed = parsePeriodPdfPageText(raw);
-        if (!parsed) continue;
-
-        if (parsed.skip) {
-          skipped.push({
-            name: parsed.name || ('صفحة ' + i),
-            reason: parsed.detail || (
-              parsed.skipReason === 'blocked_certificate'
-                ? 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
-                : 'لا يحتوي جدول درجات قابل للقراءة'
-            )
-          });
-          continue;
-        }
-
-        if (!detectedGrade && parsed.grade) detectedGrade = parsed.grade;
-        if (!detectedEduAdmin && parsed.eduAdmin) detectedEduAdmin = parsed.eduAdmin;
-        if (!detectedSchoolName && parsed.schoolName) detectedSchoolName = parsed.schoolName;
-        classesSet.add(parsed.className);
-        Object.keys(parsed.subjects).forEach((s) => subjectsSet.add(s));
-        students.push({
-          name: parsed.name,
-          className: parsed.className,
-          subjects: parsed.subjects,
-          totalScore: parsed.totalScore,
-          totalMax: parsed.totalMax,
-          overallPercent: parsed.overallPercent
-        });
-      }
-
-      return {
-        students,
-        subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
-        classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
-        reportType: 'period',
-        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
-        eduAdmin: detectedEduAdmin,
-        schoolName: detectedSchoolName,
-        skipped
-      };
-    }
-
-
     function parseNoorWorkbook(workbook) {
       const students = [];
       const subjectsSet = new Set();
       const classesSet = new Set();
       let detectedType = 'period';
       let detectedGrade = '';
-      let detectedEduAdmin = '';
-      let detectedSchoolName = '';
 
       workbook.SheetNames.forEach((sheetName) => {
         const sheet = workbook.Sheets[sheetName];
         if (!sheet) return;
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
         if (!rows || rows.length < 15) return;
-
-        // استخراج الإدارة والمدرسة من أول ورقة فقط
-        if (!detectedEduAdmin && !detectedSchoolName) {
-          const meta = extractSchoolMetaFromRows(rows);
-          if (meta.eduAdmin) detectedEduAdmin = meta.eduAdmin;
-          if (meta.schoolName) detectedSchoolName = meta.schoolName;
-        }
 
         const sheetType = detectSheetType(rows);
         detectedType = sheetType;
@@ -1930,9 +1432,7 @@
         subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
         classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
         reportType: detectedType,
-        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
-        eduAdmin: detectedEduAdmin,
-        schoolName: detectedSchoolName
+        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel
       };
     }
 
@@ -2091,36 +1591,16 @@
         });
         tbody += '</tbody>';
 
-        // بطاقات الجوال
-        let mobileCards = `<div class="m-section-title">فصل ${clsName} — الدرجات</div>`;
-        clsStudents.forEach((st, i) => {
-          let subjHtml = '';
-          appState.subjects.forEach((s) => {
-            const rec = getStudentSubject(st, s);
-            const weak = rec && rec.percent < appState.threshold;
-            const val = rec ? `${rec.score} <span style="font-size:10px;opacity:.75">(${Math.round(rec.percent)}%)</span>` : '—';
-            subjHtml += `<div class="m-subj-item${weak ? ' weak' : ''}"><span class="m-subj-name">${shortenSubjectName(s)}</span><span class="m-subj-val">${val}</span></div>`;
-          });
-          mobileCards += `<div class="m-card">
-            <div class="m-card-head">
-              <div><div class="m-card-name">${i + 1}. ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
-              <div class="m-card-total"><span class="num">${st.totalScore}</span><span class="lbl">المجموع</span></div>
-            </div>
-            <div class="m-subj-grid">${subjHtml}</div>
-          </div>`;
-        });
-
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`كشف درجات طلاب الفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper desktop-only-table">
+            <div class="overflow-x-auto table-wrapper">
               <table class="report-table scores-table">
                 ${colgroup}
                 ${thead}
                 ${tbody}
               </table>
             </div>
-            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`كشف الدرجات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -2182,37 +1662,16 @@
         });
         tbody += '</tbody>';
 
-        let mobileCards = `<div class="m-section-title">فصل ${clsName} — التقديرات</div>`;
-        clsStudents.forEach((st, i) => {
-          const overallInfo = getGradeInfo(st.overallPercent, appState.threshold);
-          let subjHtml = '';
-          appState.subjects.forEach((s) => {
-            const rec = getStudentSubject(st, s);
-            const info = rec ? getGradeInfo(rec.percent, appState.threshold) : null;
-            const weak = rec && rec.percent < appState.threshold;
-            const val = info ? info.label : '—';
-            subjHtml += `<div class="m-subj-item${weak ? ' weak' : ''}"><span class="m-subj-name">${shortenSubjectName(s)}</span><span class="m-subj-val">${val}</span></div>`;
-          });
-          mobileCards += `<div class="m-card">
-            <div class="m-card-head">
-              <div><div class="m-card-name">${i + 1}. ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
-              <div class="m-card-total"><span class="num" style="font-size:13px">${overallInfo.label}</span><span class="lbl">التقدير العام</span></div>
-            </div>
-            <div class="m-subj-grid">${subjHtml}</div>
-          </div>`;
-        });
-
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`كشف تقديرات طلاب الفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper desktop-only-table">
+            <div class="overflow-x-auto table-wrapper">
               <table class="report-table grades-table">
                 ${colgroup}
                 ${thead}
                 ${tbody}
               </table>
             </div>
-            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`كشف التقديرات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -2304,27 +1763,10 @@
         });
         tbody += '</tbody>';
 
-        let mobileCards = `<div class="m-section-title">ضعاف مادة: ${subj}</div>`;
-        if (weakList.length === 0) {
-          mobileCards += `<div class="m-card text-center text-emerald-700 font-bold">لا يوجد طلاب ضعاف في هذه المادة</div>`;
-        }
-        weakList.forEach((w, i) => {
-          mobileCards += `<div class="m-card">
-            <div class="m-card-head">
-              <div><div class="m-card-name">${i + 1}. ${w.name}</div><div class="m-card-meta">فصل ${w.className}</div></div>
-              <div class="m-card-total"><span class="num" style="color:#dc2626">${w.percent.toFixed(1)}%</span><span class="lbl">النسبة</span></div>
-            </div>
-            <div class="m-subj-grid">
-              <div class="m-subj-item weak"><span class="m-subj-name">الدرجة</span><span class="m-subj-val">${w.score} / ${w.max}</span></div>
-              <div class="m-subj-item weak"><span class="m-subj-name">الفارق عن السقف</span><span class="m-subj-val" dir="ltr">${w.diff.toFixed(1)}%</span></div>
-            </div>
-          </div>`;
-        });
-
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`تقرير الطلاب الضعاف - مادة: ${subj}`)}
-            <div class="overflow-x-auto table-wrapper desktop-only-table">
+            <div class="overflow-x-auto table-wrapper">
               <table class="report-table weak-table">
                 <colgroup>
                   <col style="width: 5%;" />
@@ -2349,7 +1791,6 @@
                 ${tbody}
               </table>
             </div>
-            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`الطلاب الضعاف (${subj}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -2402,7 +1843,7 @@
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`إحصائيات التقديرات لفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper desktop-only-table">
+            <div class="overflow-x-auto table-wrapper">
               <table class="report-table stats-table">
                 <colgroup>
                   <col style="width: 5%;" />
@@ -2656,7 +2097,7 @@
           <div class="bg-moe text-white font-extrabold text-sm text-center py-2 rounded-t-lg">
             العشرة الأوائل على مستوى الصف / المدرسة
           </div>
-          <div class="overflow-x-auto table-wrapper desktop-only-table">
+          <div class="overflow-x-auto table-wrapper">
             <table class="report-table top-table">
               <colgroup>
                 <col style="width: 8%;" />
@@ -2678,19 +2119,6 @@
               </thead>
               <tbody>${top10Rows}</tbody>
             </table>
-          </div>
-          <div class="mobile-cards no-print">
-            <div class="m-section-title">العشرة الأوائل على المدرسة</div>
-            ${top10.map((st, i) => {
-              const gInfo = getGradeInfo(st.overallPercent, appState.threshold);
-              return `<div class="m-card">
-                <div class="m-card-head">
-                  <div><div class="m-card-name">${renderRankBadge(i + 1)} ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
-                  <div class="m-card-total"><span class="num">${st.overallPercent.toFixed(1)}%</span><span class="lbl">${gInfo.label}</span></div>
-                </div>
-                <div class="m-subj-item"><span class="m-subj-name">المجموع</span><span class="m-subj-val">${st.totalScore}</span></div>
-              </div>`;
-            }).join('')}
           </div>
           ${buildFooterHTML(`لوحة الشرف - صفحة 1 من ${totalPages}`)}
         </div>
@@ -2828,33 +2256,21 @@
         document.getElementById('statusBanner').classList.add('hidden');
       });
 
-      // رفع ملف إكسل أو PDF
+      // رفع ملف إكسل
       document.getElementById('excelFileInput')?.addEventListener('change', (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
 
-        const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
-        showStatus(isPdf ? 'جاري قراءة ملف PDF...' : 'جاري قراءة ملف الإكسل...', 'info');
-
         const reader = new FileReader();
-        reader.onload = async (e) => {
+        reader.onload = (e) => {
           try {
             const data = new Uint8Array(e.target.result);
-            let parsed;
+            const workbook = XLSX.read(data, { type: 'array' });
+            const parsed = parseNoorWorkbook(workbook);
 
-            if (isPdf) {
-              parsed = await parsePeriodPdf(data.buffer);
-              if (!parsed || parsed.students.length === 0) {
-                showStatus('لم يتم العثور على بيانات إشعار فترة في ملف PDF. حالياً يُدعم إشعار الفترة فقط من PDF (كشف الفصل من Excel).', 'error');
-                return;
-              }
-            } else {
-              const workbook = XLSX.read(data, { type: 'array' });
-              parsed = parseNoorWorkbook(workbook);
-              if (!parsed || parsed.students.length === 0) {
-                showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
-                return;
-              }
+            if (!parsed || parsed.students.length === 0) {
+              showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
+              return;
             }
 
             appState.students = parsed.students;
@@ -2862,42 +2278,15 @@
             appState.classes = parsed.classes;
             appState.reportType = parsed.reportType || 'period';
             if (parsed.gradeLabel) appState.meta.gradeLabel = parsed.gradeLabel;
-
-            const prevSchool = (appState.settings.schoolName || '').trim();
-            if (parsed.eduAdmin) appState.settings.eduAdmin = parsed.eduAdmin;
-            if (parsed.schoolName) {
-              const schoolChanged = prevSchool && parsed.schoolName.trim() !== prevSchool;
-              appState.settings.schoolName = parsed.schoolName;
-              if (schoolChanged) appState.settings.counselorName = '';
-            }
-            if (parsed.eduAdmin || parsed.schoolName) saveSettingsLocally();
-
             saveDataLocally();
             applySettingsToUI();
             showDashboard();
             renderAllReports();
-
-            reportUsageToSheet(
-              parsed.eduAdmin || appState.settings.eduAdmin,
-              parsed.schoolName || appState.settings.schoolName,
-              parsed.reportType
-            );
-
             const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
-            const srcLabel = isPdf ? 'PDF' : 'Excel';
-            let msg = `تم استيراد (${typeLabel} / ${srcLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`;
-            if (parsed.skipped && parsed.skipped.length) {
-              const details = parsed.skipped
-                .slice(0, 5)
-                .map((s) => `${s.name} (${s.reason})`)
-                .join('؛ ');
-              const more = parsed.skipped.length > 5 ? ` وغيرها ${parsed.skipped.length - 5}` : '';
-              msg += ` — تُخطّي ${parsed.skipped.length} بدون درجات: ${details}${more}`;
-            }
-            showStatus(msg, parsed.skipped && parsed.skipped.length ? 'info' : 'success');
+            showStatus(`تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`, 'success');
           } catch (err) {
             console.error(err);
-            showStatus('حدث خطأ أثناء قراءة الملف. يرجى التأكد من سلامة الملف أو صيغته.', 'error');
+            showStatus('حدث خطأ أثناء قراءة ملف الإكسل. يرجى التأكد من سلامة الملف.', 'error');
           } finally {
             event.target.value = '';
           }
