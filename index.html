@@ -1733,18 +1733,18 @@
 
     /* ================= دعم PDF: إشعار الفترة (ترميز نور غير القياسي) ================= */
     const NOOR_PDF_ARABIC_MAP = {
-      0x2ef: 'ء', 0x381: 'آ', 0x383: 'أ', 0x385: 'أ', 0x387: 'إ', 0x38b: 'ئ',
+      0x2ef: 'ء', 0x2f0: '', 0x381: 'آ', 0x383: 'أ', 0x385: 'ؤ', 0x387: 'إ', 0x38b: 'ئ', 0x37f: 'لله',
       0x38d: 'ا', 0x38e: 'ا', 0x38f: 'ب', 0x391: 'ب', 0x393: 'ة', 0x394: 'ة',
-      0x395: 'ت', 0x397: 'ت', 0x39b: 'ث', 0x39d: 'ج', 0x39f: 'ج',
+      0x395: 'ت', 0x397: 'ت', 0x39b: 'ث', 0x39d: 'ج', 0x39e: 'ج', 0x39f: 'ج',
       0x3a1: 'ح', 0x3a2: 'ح', 0x3a3: 'ح', 0x3a7: 'خ', 0x3a9: 'د', 0x3ab: 'ذ',
-      0x3ad: 'ر', 0x3af: 'ز', 0x3b1: 'س', 0x3b3: 'س', 0x3b7: 'ش', 0x3bb: 'ص',
-      0x3bf: 'ض', 0x3c1: 'ط', 0x3c5: 'ظ', 0x3c9: 'ع', 0x3cb: 'ع', 0x3cc: 'ع',
-      0x3cf: 'ع', 0x3d0: 'غ', 0x3d1: 'ف', 0x3d3: 'ف', 0x3d4: 'ف',
-      0x3d7: 'ق', 0x3d8: 'ق', 0x3d9: 'ق', 0x3db: 'ك',
+      0x3ad: 'ر', 0x3af: 'ز', 0x3b1: 'س', 0x3b3: 'س', 0x3b5: 'ش', 0x3b6: 'ش', 0x3b7: 'ش', 0x3bb: 'ص',
+      0x3bd: 'ض', 0x3bf: 'ض', 0x3c1: 'ط', 0x3c5: 'ظ', 0x3c9: 'ع', 0x3ca: 'ع', 0x3cb: 'ع', 0x3cc: 'ع',
+      0x3cf: 'غ', 0x3d0: 'غ', 0x3d1: 'ف', 0x3d3: 'ف', 0x3d4: 'ف',
+      0x3d6: 'ق', 0x3d7: 'ق', 0x3d8: 'ق', 0x3d9: 'ك', 0x3db: 'ك',
       0x3dd: 'ل', 0x3df: 'ل', 0x3e0: 'ل', 0x3e1: 'م', 0x3e3: 'م',
-      0x3e5: 'ن', 0x3e7: 'ن', 0x3e9: 'ن', 0x3ea: 'ن', 0x3eb: 'ه', 0x3ec: 'ه',
-      0x3ed: 'و', 0x3ef: 'و', 0x3f0: 'ى', 0x3f1: 'ى', 0x3f2: 'ي', 0x3f3: 'ي',
-      0x3f7: 'ل', 0x3f9: 'ي', 0x3fb: 'ي', 0x3fc: 'ل'
+      0x3e5: 'ن', 0x3e7: 'ن', 0x3e9: 'ه', 0x3ea: 'ه', 0x3eb: 'ه', 0x3ec: 'ه',
+      0x3ed: 'و', 0x3ef: 'و', 0x3f0: 'ى', 0x3f1: 'ي', 0x3f2: 'ي', 0x3f3: 'ي',
+      0x3f7: 'لأ', 0x3f9: 'لإ', 0x3fb: 'لا', 0x3fc: 'لا'
     };
 
     function decodeNoorPdfText(raw) {
@@ -1753,8 +1753,12 @@
         const code = raw.charCodeAt(i);
         // لفظ الجلالة كرمز واحد حتى لا يتبعثر عند العكس → يُستبدل بـ «الله» بعد العكس
         if (code === 0x0BCC || code === 0xFDF2 || code === 0xFDF3) mapped += String.fromCharCode(0xE000);
+        else if (code === 0x3FB || code === 0x3FC) mapped += String.fromCharCode(0xE001); // رابط «لا»
+        else if (code === 0x37F) mapped += String.fromCharCode(0xE002); // رابط «لله»
+        else if (code === 0x3F7) mapped += String.fromCharCode(0xE003); // رابط «لأ»
+        else if (code === 0x3F9) mapped += String.fromCharCode(0xE004); // رابط «لإ»
         else if (code === 0x3D5 || code === 0x3C6 || code === 0x278) mapped += 'ق'; // ϕ/φ غالباً ق في أسماء مثل مرزوق
-        else if (NOOR_PDF_ARABIC_MAP[code]) mapped += NOOR_PDF_ARABIC_MAP[code];
+        else if (code in NOOR_PDF_ARABIC_MAP) mapped += NOOR_PDF_ARABIC_MAP[code];
         else if (code === 0x03 || code === 0x1d || code === 0x10) mapped += ' ';
         else if (code < 32) mapped += ' ';
         else mapped += raw[i];
@@ -1762,6 +1766,10 @@
       const rev = mapped.split('').reverse().join('');
       return rev
         .split(String.fromCharCode(0xE000)).join('الله')
+        .split(String.fromCharCode(0xE001)).join('لا')
+        .split(String.fromCharCode(0xE002)).join('لله')
+        .split(String.fromCharCode(0xE003)).join('لأ')
+        .split(String.fromCharCode(0xE004)).join('لإ')
         .replace(/\d+\.?\d*/g, (m) => m.split('').reverse().join(''));
     }
 
@@ -1776,6 +1784,14 @@
         .replace(/عبدالسلم/g, 'عبدالسلام')
         .replace(/عبدالملق/g, 'عبدالملك')
         .replace(/[ϕφϕ]/g, 'ق')
+        .replace(/Ξ/g, 'ج')
+        .replace(/ε/g, 'ش')
+        .replace(/ϖ/g, 'ق')
+        .replace(/ν/g, 'ض')
+        .replace(/ϊ/g, 'ع')
+        .replace(/Ϳ/g, 'لله')
+        .replace(/˰/g, '')
+        .replace(/الاكلبي(?=\s|$)/g, 'الأكلبي')
         .replace(/مرزو(?!ق)/g, 'مرزوق')
         .replace(/الهوتن/g, 'الهوتة')
         .replace(/المطريى/g, 'المطيري')
@@ -1947,7 +1963,12 @@
         .sort((a,b) => a.x-b.x);
       if (!tokens.length) return '';
       const raw = tokens.map(t => t.text).join(' ');
-      const decoded = decodeNoorPdfText(raw).replace(/\s+/g,' ').trim();
+      const decoded = normalizeNoorArabicName(decodeNoorPdfText(raw));
+      if (/[^\u0600-\u06FF\s\d]/.test(decoded)) {
+        // رموز غير مفكوكة بعد: اطبع أكوادها الخام لتوسيع الخريطة من عينة حقيقية
+        console.warn('[PDF] اسم فيه رموز غير مفكوكة:', decoded,
+          [...raw].map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()).join(' '));
+      }
       return /[ء-ي]/.test(decoded) && decoded.length >= 6 ? decoded : '';
     }
     function parseNoorPdfGeometry(items, height, type, pageNumber, pageCount) {
@@ -2008,7 +2029,7 @@
         && it.y > (period ? 70 : 125) && it.y < (period ? 105 : 153)
         && /[^\d\s]/.test(it.text)).sort((a,b) => a.x-b.x);
       const raw = row.map(it => it.text).join(' ');
-      const decoded = decodeNoorPdfText(raw).replace(/\s+/g,' ').trim();
+      const decoded = normalizeNoorArabicName(decodeNoorPdfText(raw));
       // لا تعتمد اسماً إذا لم يظهر بوضوح أنه اسم مدرسة.
       const match = decoded.match(/(?:ثانوية|متوسطة|ابتدائية|مدرسة)\s+[^:]{3,90}/);
       if (!match) return '';
