@@ -252,6 +252,134 @@
       font-weight: 600;
     }
 
+
+    /* ===== عرض الجوال: قوائم/بطاقات سلسة ===== */
+    .mobile-cards { display: none; }
+    .desktop-only-table { display: block; }
+
+    @media (max-width: 768px) {
+      .desktop-only-table { display: none !important; }
+      .mobile-cards { display: block !important; }
+
+      /* شريط التبويبات قابل للتمرير */
+      nav.tab-nav-scroll {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 0.5rem;
+        padding-bottom: 0.25rem;
+      }
+      nav.tab-nav-scroll .tab-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 12px !important;
+        padding: 0.55rem 0.85rem !important;
+      }
+
+      /* بطاقة طالب */
+      .m-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+      }
+      .m-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #f1f5f9;
+      }
+      .m-card-name {
+        font-weight: 800;
+        font-size: 14px;
+        color: #0f172a;
+        line-height: 1.35;
+      }
+      .m-card-meta {
+        font-size: 11px;
+        font-weight: 700;
+        color: #0f5c4d;
+        margin-top: 2px;
+      }
+      .m-card-total {
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .m-card-total .num {
+        font-size: 16px;
+        font-weight: 800;
+        color: #0f5c4d;
+        display: block;
+        direction: ltr;
+      }
+      .m-card-total .lbl {
+        font-size: 10px;
+        color: #64748b;
+        font-weight: 600;
+      }
+      .m-subj-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .m-subj-item {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 6px 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 4px;
+        min-height: 36px;
+      }
+      .m-subj-item.weak {
+        background: #fef2f2;
+      }
+      .m-subj-name {
+        font-size: 11px;
+        font-weight: 700;
+        color: #334155;
+        line-height: 1.2;
+      }
+      .m-subj-val {
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f172a;
+        white-space: nowrap;
+      }
+      .m-section-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f5c4d;
+        background: #e6f4f1;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin: 12px 0 10px;
+        text-align: center;
+      }
+      .sheet-page {
+        padding: 10px !important;
+        margin-bottom: 12px !important;
+        border-radius: 12px !important;
+      }
+      .official-header, .official-footer {
+        display: none !important;
+      }
+      /* إخفاء كليشة التقارير على الشاشة للجوال — تظهر عند الطباعة */
+    }
+
+    @media print {
+      .mobile-cards { display: none !important; }
+      .desktop-only-table { display: block !important; }
+      .official-header, .official-footer { display: block !important; }
+    }
+
     /* قواعد الطباعة الطولية A4 Portrait */
     @page {
       size: A4 portrait;
@@ -609,7 +737,7 @@
       </div>
 
       <!-- شريط التبويبات الستة -->
-      <nav class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
+      <nav class="no-print tab-nav-scroll bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
         <button type="button" data-tab="tab-classes-scores" class="tab-btn active-tab bg-moe text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
           1. الفصول (بالدرجات)
         </button>
@@ -1528,6 +1656,43 @@
         });
     }
 
+    /* قراءة المدير والعام والفصل والفترة من الورقة */
+    function extractReportMetaFromRows(rows) {
+      const out = { principalName: '', academicYear: '', term: '', period: '' };
+      rows.forEach((row) => (row || []).forEach((v) => {
+        const cell = String(v ?? '').replace(/[<>]/g, '').trim();
+        if (!cell) return;
+        let m;
+        if (!out.principalName && (m = cell.match(/^(?:مدير|قائد)\s+المدرسة\s*[:\/]?\s+([\s\S]+)$/))) {
+          out.principalName = m[1].replace(/\s+/g, ' ').trim();
+        }
+        if (!out.academicYear && (m = cell.match(/^(14\d\d)\s*-\s*(14\d\d)(\s*هـ)?$/))) {
+          out.academicYear = `العام الدراسي ${m[1]}-${m[2]}هـ`;
+        }
+        if (!out.term && (m = cell.match(/^(?:كشف درجات )?الفصل (?:الدراسي )?(الأول|الثاني|الثالث)(?=$|\s*-)/))) {
+          out.term = `الفصل الدراسي ${m[1]}`;
+        }
+        if (!out.period && /^إشعار\s+(ال)?فترة/.test(cell)) out.period = cell;
+      }));
+      return out;
+    }
+
+    /* المعدل الرسمي كما يحسبه نور في كشف الفصل */
+    function extractOfficialAverage(rows) {
+      for (const row of rows) {
+        if (!row) continue;
+        const c = row.findIndex((v) => /^المعدل\s*:?$/.test(String(v ?? '').trim()));
+        if (c === -1) continue;
+        for (let k = c - 1; k >= 0; k--) {
+          const val = String(row[k] ?? '').trim();
+          if (!val) continue;
+          const n = Number(val);
+          return n >= 0 && n <= 100 ? n : null;
+        }
+      }
+      return null;
+    }
+
     function parseNoorWorkbook(workbook) {
       const students = [];
       const subjectsSet = new Set();
@@ -1536,6 +1701,7 @@
       let detectedGrade = '';
       let detectedEduAdmin = '';
       let detectedSchoolName = '';
+      let reportMeta = null;
 
       workbook.SheetNames.forEach((sheetName) => {
         const sheet = workbook.Sheets[sheetName];
@@ -1555,6 +1721,12 @@
 
         const parsed = sheetType === 'semester' ? parseSemesterSheet(rows) : parsePeriodSheet(rows);
         if (!parsed) return;
+
+        if (!reportMeta) reportMeta = extractReportMetaFromRows(rows);
+        if (sheetType === 'semester') {
+          const average = extractOfficialAverage(rows);
+          if (average !== null) parsed.overallPercent = average;
+        }
 
         if (!detectedGrade && parsed.grade) detectedGrade = parsed.grade;
         classesSet.add(parsed.className);
@@ -1576,8 +1748,9 @@
         reportType: detectedType,
         gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
         eduAdmin: detectedEduAdmin,
-        schoolName: detectedSchoolName
-      };
+        schoolName: detectedSchoolName,
+        reportMeta: reportMeta || {}
+        };
     }
 
     /* ================= بناء الكليشة والتذييل الرسمي ================= */
@@ -1735,16 +1908,36 @@
         });
         tbody += '</tbody>';
 
+        // بطاقات الجوال
+        let mobileCards = `<div class="m-section-title">فصل ${clsName} — الدرجات</div>`;
+        clsStudents.forEach((st, i) => {
+          let subjHtml = '';
+          appState.subjects.forEach((s) => {
+            const rec = getStudentSubject(st, s);
+            const weak = rec && rec.percent < appState.threshold;
+            const val = rec ? `${rec.score} <span style="font-size:10px;opacity:.75">(${Math.round(rec.percent)}%)</span>` : '—';
+            subjHtml += `<div class="m-subj-item${weak ? ' weak' : ''}"><span class="m-subj-name">${shortenSubjectName(s)}</span><span class="m-subj-val">${val}</span></div>`;
+          });
+          mobileCards += `<div class="m-card">
+            <div class="m-card-head">
+              <div><div class="m-card-name">${i + 1}. ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
+              <div class="m-card-total"><span class="num">${st.totalScore}</span><span class="lbl">المجموع</span></div>
+            </div>
+            <div class="m-subj-grid">${subjHtml}</div>
+          </div>`;
+        });
+
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`كشف درجات طلاب الفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table scores-table">
                 ${colgroup}
                 ${thead}
                 ${tbody}
               </table>
             </div>
+            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`كشف الدرجات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -1806,16 +1999,37 @@
         });
         tbody += '</tbody>';
 
+        let mobileCards = `<div class="m-section-title">فصل ${clsName} — التقديرات</div>`;
+        clsStudents.forEach((st, i) => {
+          const overallInfo = getGradeInfo(st.overallPercent, appState.threshold);
+          let subjHtml = '';
+          appState.subjects.forEach((s) => {
+            const rec = getStudentSubject(st, s);
+            const info = rec ? getGradeInfo(rec.percent, appState.threshold) : null;
+            const weak = rec && rec.percent < appState.threshold;
+            const val = info ? info.label : '—';
+            subjHtml += `<div class="m-subj-item${weak ? ' weak' : ''}"><span class="m-subj-name">${shortenSubjectName(s)}</span><span class="m-subj-val">${val}</span></div>`;
+          });
+          mobileCards += `<div class="m-card">
+            <div class="m-card-head">
+              <div><div class="m-card-name">${i + 1}. ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
+              <div class="m-card-total"><span class="num" style="font-size:13px">${overallInfo.label}</span><span class="lbl">التقدير العام</span></div>
+            </div>
+            <div class="m-subj-grid">${subjHtml}</div>
+          </div>`;
+        });
+
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`كشف تقديرات طلاب الفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table grades-table">
                 ${colgroup}
                 ${thead}
                 ${tbody}
               </table>
             </div>
+            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`كشف التقديرات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -1907,10 +2121,27 @@
         });
         tbody += '</tbody>';
 
+        let mobileCards = `<div class="m-section-title">ضعاف مادة: ${subj}</div>`;
+        if (weakList.length === 0) {
+          mobileCards += `<div class="m-card text-center text-emerald-700 font-bold">لا يوجد طلاب ضعاف في هذه المادة</div>`;
+        }
+        weakList.forEach((w, i) => {
+          mobileCards += `<div class="m-card">
+            <div class="m-card-head">
+              <div><div class="m-card-name">${i + 1}. ${w.name}</div><div class="m-card-meta">فصل ${w.className}</div></div>
+              <div class="m-card-total"><span class="num" style="color:#dc2626">${w.percent.toFixed(1)}%</span><span class="lbl">النسبة</span></div>
+            </div>
+            <div class="m-subj-grid">
+              <div class="m-subj-item weak"><span class="m-subj-name">الدرجة</span><span class="m-subj-val">${w.score} / ${w.max}</span></div>
+              <div class="m-subj-item weak"><span class="m-subj-name">الفارق عن السقف</span><span class="m-subj-val" dir="ltr">${w.diff.toFixed(1)}%</span></div>
+            </div>
+          </div>`;
+        });
+
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`تقرير الطلاب الضعاف - مادة: ${subj}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table weak-table">
                 <colgroup>
                   <col style="width: 5%;" />
@@ -1935,6 +2166,7 @@
                 ${tbody}
               </table>
             </div>
+            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`الطلاب الضعاف (${subj}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -1987,7 +2219,7 @@
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`إحصائيات التقديرات لفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table stats-table">
                 <colgroup>
                   <col style="width: 5%;" />
@@ -2241,7 +2473,7 @@
           <div class="bg-moe text-white font-extrabold text-sm text-center py-2 rounded-t-lg">
             العشرة الأوائل على مستوى الصف / المدرسة
           </div>
-          <div class="overflow-x-auto table-wrapper">
+          <div class="overflow-x-auto table-wrapper desktop-only-table">
             <table class="report-table top-table">
               <colgroup>
                 <col style="width: 8%;" />
@@ -2263,6 +2495,19 @@
               </thead>
               <tbody>${top10Rows}</tbody>
             </table>
+          </div>
+          <div class="mobile-cards no-print">
+            <div class="m-section-title">العشرة الأوائل على المدرسة</div>
+            ${top10.map((st, i) => {
+              const gInfo = getGradeInfo(st.overallPercent, appState.threshold);
+              return `<div class="m-card">
+                <div class="m-card-head">
+                  <div><div class="m-card-name">${renderRankBadge(i + 1)} ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
+                  <div class="m-card-total"><span class="num">${st.overallPercent.toFixed(1)}%</span><span class="lbl">${gInfo.label}</span></div>
+                </div>
+                <div class="m-subj-item"><span class="m-subj-name">المجموع</span><span class="m-subj-val">${st.totalScore}</span></div>
+              </div>`;
+            }).join('')}
           </div>
           ${buildFooterHTML(`لوحة الشرف - صفحة 1 من ${totalPages}`)}
         </div>
@@ -2423,10 +2668,21 @@
             appState.reportType = parsed.reportType || 'period';
             if (parsed.gradeLabel) appState.meta.gradeLabel = parsed.gradeLabel;
 
+                    const info = parsed.reportMeta;
+                    appState.meta.academicYear = info.academicYear || DEFAULT_META.academicYear;
+                    appState.meta.term = info.term || DEFAULT_META.term;
+                    appState.meta.period = info.period || DEFAULT_META.period;
+
             // تحديث الإدارة والمدرسة من ملف نور إن وُجدت
             if (parsed.eduAdmin) appState.settings.eduAdmin = parsed.eduAdmin;
-            if (parsed.schoolName) appState.settings.schoolName = parsed.schoolName;
-            if (parsed.eduAdmin || parsed.schoolName) saveSettingsLocally();
+            const previousSchool = appState.settings.schoolName;
+                    if (parsed.schoolName) appState.settings.schoolName = parsed.schoolName;
+            // عند تغير المدرسة لا نُبقي توقيعات المدرسة السابقة
+                    const schoolChanged = parsed.schoolName && parsed.schoolName !== previousSchool;
+                    if (schoolChanged) appState.settings.counselorName = '';
+                    if (info.principalName) appState.settings.principalName = info.principalName;
+                    else if (schoolChanged) appState.settings.principalName = '';
+                    saveSettingsLocally();
 
             saveDataLocally();
             applySettingsToUI();
@@ -2547,8 +2803,8 @@
       const openSettings = () => {
         document.getElementById('settingEduAdmin').value = appState.settings.eduAdmin || DEFAULT_SETTINGS.eduAdmin;
         document.getElementById('settingSchoolName').value = appState.settings.schoolName || DEFAULT_SETTINGS.schoolName;
-        document.getElementById('settingCounselorName').value = appState.settings.counselorName || DEFAULT_SETTINGS.counselorName;
-        document.getElementById('settingPrincipalName').value = appState.settings.principalName || DEFAULT_SETTINGS.principalName;
+        document.getElementById('settingCounselorName').value = appState.settings.counselorName;
+        document.getElementById('settingPrincipalName').value = appState.settings.principalName;
         settingsModal.classList.remove('hidden');
       };
       const closeSettings = () => settingsModal.classList.add('hidden');
@@ -2559,8 +2815,8 @@
       document.getElementById('saveSettingsBtn')?.addEventListener('click', () => {
         appState.settings.eduAdmin = document.getElementById('settingEduAdmin').value.trim() || DEFAULT_SETTINGS.eduAdmin;
         appState.settings.schoolName = document.getElementById('settingSchoolName').value.trim() || DEFAULT_SETTINGS.schoolName;
-        appState.settings.counselorName = document.getElementById('settingCounselorName').value.trim() || DEFAULT_SETTINGS.counselorName;
-        appState.settings.principalName = document.getElementById('settingPrincipalName').value.trim() || DEFAULT_SETTINGS.principalName;
+        appState.settings.counselorName = document.getElementById('settingCounselorName').value.trim();
+        appState.settings.principalName = document.getElementById('settingPrincipalName').value.trim();
         saveSettingsLocally();
         applySettingsToUI();
         if (appState.students.length) renderAllReports();
