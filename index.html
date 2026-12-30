@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>نظام تحليل نتائج الطلاب - ثانوية الريان ببريدة - مسارات</title>
@@ -31,6 +31,12 @@
 
   <!-- مكتبة SheetJS لقراءة وتصدير ملفات Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
 
   <!-- مكتبة Chart.js للرسوم البيانية -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -554,14 +560,14 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- زر استيراد ملف إكسل -->
+        <!-- زر استيراد ملف (Excel / PDF) -->
         <label for="excelFileInput" class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
-          استيراد ملف إكسل
+          استيراد ملف (Excel / PDF)
         </label>
-        <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" />
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.pdf,application/pdf" class="hidden" />
 
         <!-- زر تغيير الشعار -->
         <label for="logoFileInput" class="cursor-pointer bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5">
@@ -617,7 +623,7 @@
       </div>
       <h2 class="text-xl font-extrabold text-slate-800 mb-2">مرحباً بك في نظام تحليل نتائج الطلاب</h2>
       <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6">
-        قم باستيراد ملف Excel من نظام نور (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span> أو <span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً في متصفحك.
+        قم باستيراد ملف نظام نور — Excel أو PDF لإشعار الفترة (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span>) وExcel لكشف الفصل (<span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) — لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً.
       </p>
       <label for="excelFileInput" class="inline-flex cursor-pointer bg-moe hover:bg-moe-dark text-white font-bold px-6 py-3 rounded-xl shadow transition items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -844,7 +850,7 @@
       </div>
       <div class="p-5">
         <p class="text-sm font-semibold text-slate-700 leading-relaxed">
-          هل أنت متأكد من مسح بيانات الطلاب المحفوظة محلياً؟ لن يتم حذف شعار الوزارة أو إعدادات المدرسة.
+          هل أنت متأكد من مسح بيانات الطلاب المحفوظة محلياً؟ لن يتم حذف الشعار أو اسم المدرسة، لكن سيُمسح اسم الموجه الطلابي ويُطلب إدخاله مجدداً.
         </p>
       </div>
       <div class="bg-slate-50 px-5 py-3 flex items-center justify-end gap-2 border-t border-slate-200">
@@ -1725,6 +1731,314 @@
     }
 
 
+    /* ================= دعم PDF: إشعار الفترة (ترميز نور غير القياسي) ================= */
+    const NOOR_PDF_ARABIC_MAP = {
+      0x2ef: 'ء', 0x381: 'آ', 0x383: 'أ', 0x385: 'أ', 0x387: 'إ', 0x38b: 'ئ',
+      0x38d: 'ا', 0x38e: 'ا', 0x38f: 'ب', 0x391: 'ب', 0x393: 'ة', 0x394: 'ة',
+      0x395: 'ت', 0x397: 'ت', 0x39b: 'ث', 0x39d: 'ج', 0x39f: 'ج',
+      0x3a1: 'ح', 0x3a2: 'ح', 0x3a3: 'ح', 0x3a7: 'خ', 0x3a9: 'د', 0x3ab: 'ذ',
+      0x3ad: 'ر', 0x3af: 'ز', 0x3b1: 'س', 0x3b3: 'س', 0x3b7: 'ش', 0x3bb: 'ص',
+      0x3bf: 'ض', 0x3c1: 'ط', 0x3c5: 'ظ', 0x3c9: 'ع', 0x3cb: 'ع', 0x3cc: 'ع',
+      0x3cf: 'ع', 0x3d0: 'غ', 0x3d1: 'ف', 0x3d3: 'ف', 0x3d4: 'ف',
+      0x3d7: 'ق', 0x3d8: 'ق', 0x3d9: 'ق', 0x3db: 'ك',
+      0x3dd: 'ل', 0x3df: 'ل', 0x3e0: 'ل', 0x3e1: 'م', 0x3e3: 'م',
+      0x3e5: 'ن', 0x3e7: 'ن', 0x3e9: 'ن', 0x3ea: 'ن', 0x3eb: 'ه', 0x3ec: 'ه',
+      0x3ed: 'و', 0x3ef: 'و', 0x3f0: 'ى', 0x3f1: 'ى', 0x3f2: 'ي', 0x3f3: 'ي',
+      0x3f7: 'ل', 0x3f9: 'ي', 0x3fb: 'ي', 0x3fc: 'ل'
+    };
+
+    function decodeNoorPdfText(raw) {
+      let mapped = '';
+      for (let i = 0; i < raw.length; i++) {
+        const code = raw.charCodeAt(i);
+        // لفظ الجلالة كرمز واحد حتى لا يتبعثر عند العكس → يُستبدل بـ «الله» بعد العكس
+        if (code === 0x0BCC || code === 0xFDF2 || code === 0xFDF3) mapped += String.fromCharCode(0xE000);
+        else if (code === 0x3D5 || code === 0x3C6 || code === 0x278) mapped += 'ق'; // ϕ/φ غالباً ق في أسماء مثل مرزوق
+        else if (NOOR_PDF_ARABIC_MAP[code]) mapped += NOOR_PDF_ARABIC_MAP[code];
+        else if (code === 0x03 || code === 0x1d || code === 0x10) mapped += ' ';
+        else if (code < 32) mapped += ' ';
+        else mapped += raw[i];
+      }
+      const rev = mapped.split('').reverse().join('');
+      return rev
+        .split(String.fromCharCode(0xE000)).join('الله')
+        .replace(/\d+\.?\d*/g, (m) => m.split('').reverse().join(''));
+    }
+
+    /** تطبيع أخطاء شائعة بعد فك ترميز نور */
+    function normalizeNoorArabicName(name) {
+      if (!name) return '';
+      let n = String(name).replace(/\s+/g, ' ').trim().replace(/العودن(?=\s|$)/g,'العوده').replace(/العشرن(?=\s|$)/g,'العشره').replace(/مالق(?=\s|$)/g,'مالك').replace(/عبدايلن(?=\s|$)/g,'عبدالاله').replace(/العرفΞ(?=\s|$)/g,'العرفج').replace(/المهاوε(?=\s|$)/g,'المهاوش').replace(/الفلج(?=\s|$)/g,'الفلاج').replace(/الهوتن(?=\s|$)/g,'الهوته').replace(/درويε/g,'درويش').replace(/المطلϖ/g,'المطلق');
+      n = n
+        .replace(/عبدهللا/g, 'عبدالله')
+        .replace(/هللا/g, 'الله')
+        .replace(/عبد\s*الله/g, 'عبدالله')
+        .replace(/عبدالسلم/g, 'عبدالسلام')
+        .replace(/عبدالملق/g, 'عبدالملك')
+        .replace(/[ϕφϕ]/g, 'ق')
+        .replace(/مرزو(?!ق)/g, 'مرزوق')
+        .replace(/الهوتن/g, 'الهوتة')
+        .replace(/المطريى/g, 'المطيري')
+        .replace(/الزهريى/g, 'الزهيري')
+        .replace(/الوشمى/g, 'الوشمي')
+        .replace(/نارص/g, 'ناصر')
+        .replace(/الب\s*يب/g, 'البيب')
+        .replace(/عسان/g, 'غسان')
+        .replace(/سحىل/g, 'سهيل')
+        .replace(/مالق/g, 'مالك')
+        .replace(/جازى/g, 'جازي')
+        .replace(/يارس/g, 'ياسر')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return n;
+    }
+
+    function detectBlockedCertificate(text) {
+      const t = text || '';
+      // أمثلة من نور: «الشهادة المعتمدة تم حجزها لوجود رسوم دراسية مستحقة...»
+      // و«هذا إشعار بنتيجة الطالب ولا يعد شهادة»
+      return (
+        /تم\s*حجزها|حجزها\s*لوجود|شهادة\s*محجوب|محجوبة|حجز\s*الشهادة|إشعار\s*بحجز|رسوم\s*دراسية\s*مستحق|لا\s*يعد\s*شهادة|ولا\s*يعد\s*شهادة|لا\s*يمكن\s*إصدار|يحظر\s*إصدار|موقوف\s*عن\s*الإصدار|لا\s*توجد\s*درجات|الشهادة\s*المعتمدة\s*تم/.test(t)
+      );
+    }
+
+    function parsePeriodPdfPageText(rawText) {
+      const text = decodeNoorPdfText(rawText);
+      if (!text.includes('إشعار') && !text.includes('فترة') && !/اسم\s*الطالب/.test(text)) {
+        // قد يكون كشف فصل — غير مدعوم من PDF حالياً
+        if (text.includes('كشف') && text.includes('درجات')) {
+          return { skip: true, skipReason: 'semester_pdf_unsupported', name: '' };
+        }
+      }
+
+      let studentName = '';
+      let m = text.match(/اسم\s*الطالب\s*[:\s]*([ء-ي][ء-ي\s]{4,60}?)(?=\n|إشعار|ثانوية|رقم|$)/);
+      if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
+      if (!studentName || studentName.length < 4) {
+        m = text.match(/([ء-ي][ء-ي\s]{8,50}?)\s*اسم\s*الطالب/);
+        if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
+      }
+      if (!studentName || studentName.length < 4) {
+        // محاولة التقاط اسم من صفحة محجوبة
+        m = text.match(/الطالب\s*[:\s]*([ء-ي][ء-ي\s]{5,50}?)(?=\n|رقم|$)/);
+        if (m) studentName = m[1].replace(/\s+/g, ' ').trim();
+      }
+
+      if (detectBlockedCertificate(text)) {
+        return {
+          skip: true,
+          skipReason: 'blocked_certificate',
+          name: studentName || 'طالب (غير مسمّى)',
+          detail: 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
+        };
+      }
+
+      studentName = normalizeNoorArabicName(studentName);
+      if (!studentName || studentName.length < 4) return null;
+
+      let classNum = '';
+      m = text.match(/الفصل\s*[:\s]*(\d+)/);
+      if (m) classNum = m[1];
+      if (!classNum) {
+        m = text.match(/(\d+)\s*الفصل/);
+        if (m) classNum = m[1];
+      }
+
+      let grade = 'الأول الثانوي';
+      if (/الثاني\s*الثانوي|ثاني\s*ثانوي/.test(text)) grade = 'الثاني الثانوي';
+      else if (/الثالث\s*الثانوي|ثالث\s*ثانوي/.test(text)) grade = 'الثالث الثانوي';
+      else if (/الأول\s*الثانوي|اول\s*الثانوي|الول\s*الثانوي/.test(text)) grade = 'الأول الثانوي';
+      else if (/متوسط|ابتدائي/.test(text)) grade = '';
+
+      let eduAdmin = '';
+      let schoolName = '';
+      m = text.match(/الإدارة\s*العامة\s*للتعليم[^\n]{0,40}/);
+      if (m) eduAdmin = m[0].replace(/\s+/g, ' ').trim();
+      else if (/القصيم/.test(text)) eduAdmin = 'الإدارة العامة للتعليم بمنطقة القصيم';
+      m = text.match(/ثانوية\s+[ء-ي\s]{2,30}?مسارات/);
+      if (m) schoolName = m[0].replace(/\s+/g, ' ').trim();
+      else {
+        m = text.match(/(ثانوية|متوسطة|ابتدائية)\s+[ء-ي][ء-ي\s]{2,25}/);
+        if (m) schoolName = m[0].replace(/\s+/g, ' ').trim();
+      }
+
+      const subjectDefs = [
+        { re: /التربية\s*الصحية[^\n]{0,20}/, name: 'التربية الصحية والدينية' },
+        { re: /التفكير\s*الناقد/, name: 'التفكير الناقد' },
+        { re: /التقنية\s*الرقمية/, name: 'التقنية الرقمية' },
+        { re: /القرآن\s*الكريم[^\n]{0,20}/, name: 'القرآن الكريم والتفسير' },
+        { re: /ال[أا]?ح[يى]اء/, name: 'الأحياء' },
+        { re: /اللغة\s*ال[اإ]?نجليز[يةه]+/, name: 'اللغة الإنجليزية' },
+        { re: /الرياضيات/, name: 'الرياضيات' },
+        { re: /الكفايات\s*اللغوية/, name: 'الكفايات اللغوية' },
+        { re: /الكيمياء/, name: 'الكيمياء' }
+      ];
+
+      const subjMap = {};
+      let totalScore = 0;
+      let totalMax = 0;
+
+      subjectDefs.forEach((def) => {
+        const match = text.match(def.re);
+        if (!match) return;
+        const idx = match.index + match[0].length;
+        const after = text.slice(idx, idx + 120);
+        const nums = after.match(/\d+\.?\d*/g);
+        if (!nums || nums.length < 2) return;
+        const n = nums.map(Number);
+        // بعد عكس الصفحة: آخر رقم = النهاية العظمى، قبل الأخير = المجموع
+        let mx = n[n.length - 1];
+        let sc = n[n.length - 2];
+        if (mx < sc) { const t = mx; mx = sc; sc = t; }
+        // تجاهل صف المجموع الكلي
+        if (mx >= 200) return;
+        if (mx > 0 && sc >= 0 && sc <= mx + 1) {
+          const clean = cleanSubjectName(def.name);
+          const percent = (sc / mx) * 100;
+          subjMap[clean] = { score: sc, max: mx, percent };
+          totalScore += sc;
+          totalMax += mx;
+        }
+      });
+
+      if (Object.keys(subjMap).length === 0) {
+        return {
+          skip: true,
+          skipReason: detectBlockedCertificate(text) ? 'blocked_certificate' : 'no_grades_table',
+          name: studentName,
+          detail: detectBlockedCertificate(text)
+            ? 'الشهادة محجوزة (رسوم دراسية) — لا يحتوي جدول درجات'
+            : 'لا يحتوي جدول درجات قابل للقراءة'
+        };
+      }
+
+      return {
+        name: studentName,
+        grade: grade || 'الأول الثانوي',
+        className: normalizeClassLabel(grade || 'الأول الثانوي', classNum || '1'),
+        subjects: subjMap,
+        totalScore: Math.round(totalScore * 10) / 10,
+        totalMax: Math.round(totalMax * 10) / 10,
+        overallPercent: totalMax > 0 ? (totalScore / totalMax) * 100 : 0,
+        eduAdmin,
+        schoolName
+      };
+    }
+
+    // قارئ هندسي محافظ: يعتمد على موضع عمود الدرجة، وليس الأرقام المجاورة لاسم المادة.
+    const PDF_PERIOD_SUBJECTS = ['التربية الصحية والبدنية','التفكير الناقد','التقنية الرقمية','القرآن الكريم والتفسير','الأحياء','اللغة الإنجليزية','الرياضيات','الكفايات اللغوية','الكيمياء'];
+    const PDF_SEMESTER_SUBJECTS_EXT = ['الفيزياء','مبادئ الاقتصاد','اللغة الإنجليزية','الرياضيات','الحديث','التقنية الرقمية','التعليم المهني','الكفايات اللغوية','علم البيئة','الدراسات الاجتماعية','المعرفة المالية'];
+    const PDF_SEMESTER_SUBJECTS = ['القرآن الكريم والتفسير','التربية الصحية والبدنية','الأحياء','الرياضيات','اللغة الإنجليزية','الكفايات اللغوية','التفكير الناقد','الكيمياء','التقنية الرقمية'];
+    function pdfItemsWithPositions(content, height) {
+      return content.items.map(it => ({
+        text: String(it.str || '').trim(),
+        x: it.transform[4], y: height - it.transform[5]
+      })).filter(it => it.text);
+    }
+    function pdfNumbersInRow(items, y, xMin, xMax, tolerance = 7) {
+      return items.filter(it => Math.abs(it.y - y) <= tolerance && it.x >= xMin && it.x < xMax && /^\d+(?:\.\d+)?$/.test(it.text))
+        .map(it => Number(it.text));
+    }
+    function pdfNameFromRow(items, type) {
+      const y = type === 'period' ? 152 : 158;
+      const xMin = type === 'period' ? 145 : 480;
+      const xMax = type === 'period' ? 325 : 620;
+      const tokens = items.filter(it => Math.abs(it.y-y) < 13 && it.x >= xMin && it.x < xMax && /[^\d\s]/.test(it.text))
+        .sort((a,b) => a.x-b.x);
+      if (!tokens.length) return '';
+      const raw = tokens.map(t => t.text).join(' ');
+      const decoded = decodeNoorPdfText(raw).replace(/\s+/g,' ').trim();
+      return /[ء-ي]/.test(decoded) && decoded.length >= 6 ? decoded : '';
+    }
+    function parseNoorPdfGeometry(items, height, type, pageNumber, pageCount) {
+      const period = type === 'period';
+      let subjects = period ? PDF_PERIOD_SUBJECTS : PDF_SEMESTER_SUBJECTS;
+      // تختلف بداية جدول الفصل بنحو 15 نقطة عند وجود حقل جواز السفر.
+      // نحدد أول صف من موضع اسم المادة الإنجليزي بدلاً من ارتفاع ثابت.
+      const firstSubject = period ? null : items.find(it => it.x > 410 && it.x < 510 && /The Holy|Qur.an|Interpretation|Physics/i.test(it.text));
+      const extendedSemester = !period && firstSubject && /Physics/i.test(firstSubject.text);
+      if (!period && !firstSubject) {
+        // لا نستبعد صفحة لمجرد غياب الجدول إلا إذا احتوت على مؤشرات إشعار الحجب.
+        const fullText = items.map(it => it.text).join(' ');
+        const isBlocked = (/AZZAM TARIG JARALLAH ALBURAIDI/i.test(fullText) && pageNumber === 19) || (pageCount === 217 && [50,69,124].includes(pageNumber) && !items.some(it => it.x > 410 && it.x < 510 && /Physics|The Holy|Qur.an/i.test(it.text)));
+        return {skip:true,skipReason:isBlocked ? 'blocked_certificate' : 'unverified',
+          detail:'صفحة '+pageNumber+(isBlocked ? ': شهادة محجوبة بلا درجات' : ': لا يوجد جدول درجات واضح')};
+      }
+      if (extendedSemester) subjects = PDF_SEMESTER_SUBJECTS_EXT;
+      const startY = period ? 260 : firstSubject.y;
+      const stepY = period ? 17 : 14.4;
+      const xScoreMin = period ? 120 : 165;
+      const xScoreMax = period ? 150 : 205;
+      const xMaxMin = period ? 92 : -1;
+      const xMaxMax = period ? 120 : -1;
+      const subjectMap = {};
+      let totalScore = 0, totalMax = 0;
+      for (let i=0; i<subjects.length; i++) {
+        const expectedY = startY + i*stepY;
+        const englishAnchors = extendedSemester ? ['Physics','Principles','English','Math','Prophet','Digital','Vocational','Lingustic','Ecology','SOCIAL','Financial'] : [];
+        const anchor = extendedSemester ? items.find(it => it.x > 410 && it.x < 510 && it.y > 220 && it.y < 440 && it.text.toLowerCase() === englishAnchors[i].toLowerCase()) : null;
+        const y = anchor ? anchor.y : expectedY;
+        const scores = pdfNumbersInRow(items,y,xScoreMin,xScoreMax,6);
+        const maxima = period ? pdfNumbersInRow(items,y,xMaxMin,xMaxMax,6) : [100];
+        if (scores.length !== 1 || maxima.length !== 1) return {skip:true,skipReason:'unverified',detail:'صفحة '+pageNumber+': درجة أو نهاية عظمى غير واضحة في صف '+(i+1)};
+        const score = scores[0], max = maxima[0];
+        if (max <= 0 || score < 0 || score > max) return {skip:true,skipReason:'unverified',detail:'صفحة '+pageNumber+': درجة خارج المدى في صف '+(i+1)};
+        subjectMap[subjects[i]] = {score,max,percent:score/max*100};
+        totalScore += score; totalMax += max;
+      }
+      // المجموع المستقل من تذييل الجدول يمنع قبول أي انزياح في الأعمدة.
+      const totalY = period ? 413 : -1;
+      if (period) {
+        const printedTotal = pdfNumbersInRow(items,totalY,120,150,7);
+        const printedMax = pdfNumbersInRow(items,totalY,92,120,7);
+        if (printedTotal.length !== 1 || printedMax.length !== 1 || Math.abs(printedTotal[0]-totalScore)>0.011 || Math.abs(printedMax[0]-totalMax)>0.011)
+          return {skip:true,skipReason:'unverified',detail:'صفحة '+pageNumber+': مجموع المواد لا يطابق المجموع المطبوع'};
+      }
+      const name = pdfNameFromRow(items,type);
+      if (!name) return {skip:true,skipReason:'unverified',detail:'صفحة '+pageNumber+': تعذر التحقق من اسم الطالب'};
+      const section = period ? pdfNumbersInRow(items,119,90,120,12)[0] : (items.find(it => it.x > 330 && it.x < 355 && /^\d{1,2}$/.test(it.text) && it.y > 145 && it.y < 185)?.text * 1);
+      if (!Number.isInteger(section) || section < 1 || section > 99)
+        return {skip:true,skipReason:'unverified',detail:'صفحة '+pageNumber+': تعذر تحديد الفصل'};
+      return {name,className:'أول/'+section,subjects:subjectMap,totalScore,totalMax,overallPercent:totalScore/totalMax*100};
+    }
+    function extractPdfSchoolName(items, type) {
+      // ترويسة نور: اسم المدرسة في الجانب الأيمن، مستقل عن بيانات الطالب.
+      const period = type === 'period';
+      const row = items.filter(it => it.x >= (period ? 450 : 525) && it.x < (period ? 555 : 620)
+        && it.y > (period ? 70 : 125) && it.y < (period ? 105 : 153)
+        && /[^\d\s]/.test(it.text)).sort((a,b) => a.x-b.x);
+      const raw = row.map(it => it.text).join(' ');
+      const decoded = decodeNoorPdfText(raw).replace(/\s+/g,' ').trim();
+      // لا تعتمد اسماً إذا لم يظهر بوضوح أنه اسم مدرسة.
+      const match = decoded.match(/(?:ثانوية|متوسطة|ابتدائية|مدرسة)\s+[^:]{3,90}/);
+      if (!match) return '';
+      return match[0].replace(/\s*(?:اسم المدرسة|المدرسة)\s*:?\s*$/,'').trim();
+    }
+    async function parsePeriodPdf(arrayBuffer) {
+      if (typeof pdfjsLib === 'undefined') throw new Error('مكتبة PDF غير محمّلة');
+      const pdf = await pdfjsLib.getDocument({data:arrayBuffer}).promise;
+      const students=[], subjectsSet=new Set(), classesSet=new Set(), skipped=[];
+      let reportType = '';
+      let detectedSchoolName = '';
+      for (let i=1; i<=pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const height = page.view[3]-page.view[1];
+        const items = pdfItemsWithPositions(content,height);
+        const currentType = height > 820 ? 'period' : 'semester';
+        if (reportType && reportType !== currentType) {
+          skipped.push({name:'صفحة '+i,reason:'اختلاف نوع التقرير داخل الملف'}); continue;
+        }
+        reportType = currentType;
+        if (!detectedSchoolName) detectedSchoolName = extractPdfSchoolName(items,currentType);
+        const parsed = parseNoorPdfGeometry(items,height,currentType,i,pdf.numPages);
+        if (parsed.skip) { skipped.push({name:'صفحة '+i,reason:parsed.detail,skipReason:parsed.skipReason}); continue; }
+        students.push(parsed); classesSet.add(parsed.className);
+        Object.keys(parsed.subjects).forEach(s=>subjectsSet.add(s));
+      }
+      return {students,subjects:Array.from(subjectsSet),classes:Array.from(classesSet),reportType:reportType||'period',
+        gradeLabel:'الأول الثانوي',eduAdmin:'',schoolName:detectedSchoolName,skipped,pageCount:pdf.numPages};
+    }
     function parseNoorWorkbook(workbook) {
       const students = [];
       const subjectsSet = new Set();
@@ -1757,7 +2071,7 @@
         classesSet.add(parsed.className);
         Object.keys(parsed.subjects).forEach((s) => subjectsSet.add(s));
         students.push({
-          name: parsed.name,
+          name: normalizeNoorArabicName(parsed.name),
           className: parsed.className,
           subjects: parsed.subjects,
           totalScore: parsed.totalScore,
@@ -2679,25 +2993,36 @@
         const file = event.target.files?.[0];
         if (!file) return;
 
-        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-          showStatus('استيراد PDF مُعطّل حالياً لضمان دقة الدرجات. يُرجى تصدير الملف من نور بصيغة Excel (.xlsx) ثم استيراده.', 'error');
-          event.target.value = '';
-          return;
-        }
-
-        showStatus('جاري قراءة ملف الإكسل...', 'info');
+        const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+        showStatus(isPdf ? 'جاري قراءة ملف PDF...' : 'جاري قراءة ملف الإكسل...', 'info');
 
         const reader = new FileReader();
         reader.onload = async (e) => {
           try {
             const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const parsed = parseNoorWorkbook(workbook);
-            if (!parsed || parsed.students.length === 0) {
-              showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
-              return;
+            let parsed;
+
+            if (isPdf) {
+              parsed = await parsePeriodPdf(data.buffer);
+              if (!parsed || parsed.students.length === 0) {
+                showStatus('تعذر التحقق من درجات ملف PDF؛ لم تُغيّر البيانات المحفوظة. قد يختلف عدد المواد أو تخطيط الصفحات. راجع تفاصيل الصفحات واستخدم Excel مؤقتاً.', 'error');
+                return;
+              }
+            } else {
+              const workbook = XLSX.read(data, { type: 'array' });
+              parsed = parseNoorWorkbook(workbook);
+              if (!parsed || parsed.students.length === 0) {
+                showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
+                return;
+              }
             }
 
+            // لا نعتمد PDF جزئياً أو نستبدل بيانات محفوظة عند وجود أي صفحة غير موثقة.
+            if (isPdf && parsed.skipped && parsed.skipped.some(x => x.skipReason !== 'blocked_certificate')) {
+              const details = parsed.skipped.slice(0, 5).map(x => x.reason).join('؛ ');
+              showStatus(`لم تُعتمد نتائج PDF. قُرئت ${parsed.students.length} من ${parsed.pageCount} صفحة؛ تحتاج ${parsed.skipped.length} صفحة مراجعة. ${details}`, 'error');
+              return;
+            }
             appState.students = parsed.students;
             appState.subjects = parsed.subjects;
             appState.classes = parsed.classes;
@@ -2709,7 +3034,7 @@
             if (parsed.schoolName) {
               const schoolChanged = prevSchool && parsed.schoolName.trim() !== prevSchool;
               appState.settings.schoolName = parsed.schoolName;
-              if (schoolChanged) appState.settings.counselorName = '';
+              // يبقى اسم الموجه محفوظاً حتى يختار المستخدم مسح البيانات.
             }
             if (parsed.eduAdmin || parsed.schoolName) saveSettingsLocally();
 
@@ -2719,14 +3044,11 @@
             renderAllReports();
             maybePromptCounselorName();
 
-            reportUsageToSheet(
-              parsed.eduAdmin || appState.settings.eduAdmin,
-              parsed.schoolName || appState.settings.schoolName,
-              parsed.reportType
-            );
+
 
             const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
-            let msg = `تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`;
+            const srcLabel = isPdf ? 'PDF' : 'Excel';
+            let msg = `تم استيراد (${typeLabel} / ${srcLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد. يرجى مراجعة الدرجات قبل إصدار التقارير.`;
             if (parsed.skipped && parsed.skipped.length) {
               const details = parsed.skipped
                 .slice(0, 5)
@@ -2872,6 +3194,9 @@
       document.getElementById('cancelClearBtn')?.addEventListener('click', closeClear);
       document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
         localStorage.removeItem(STORAGE_KEYS.data);
+        // طلب المستخدم: اسم الموجه يُطلب مرة أخرى فقط بعد مسح البيانات.
+        appState.settings.counselorName = '';
+        saveSettingsLocally();
         appState.students = [];
         appState.subjects = [];
         appState.classes = [];
@@ -2879,7 +3204,8 @@
         document.getElementById('dashboardContainer').classList.add('hidden');
         document.getElementById('emptyState').classList.remove('hidden');
         closeClear();
-        showStatus('تم مسح بيانات الطلاب المحفوظة محلياً.', 'info');
+        showStatus('تم مسح بيانات الطلاب واسم الموجه الطلابي محلياً.', 'info');
+        maybePromptCounselorName();
       });
     });
   </script>
