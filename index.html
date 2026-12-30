@@ -1466,38 +1466,66 @@
     /**
      * إرسال اسم الإدارة والمدرسة فقط إلى Google Sheet عبر Apps Script.
      * لا يُرسل أي درجات أو أسماء طلاب.
-     * يُرسل مرة واحدة لكل مدرسة في اليوم (لتجنب التكرار).
+     * الطريقة: GET مع معاملات في الرابط (الأكثر توافقاً مع Google Apps Script).
+     * يُرسل مرة واحدة لكل مدرسة في اليوم من نفس المتصفح.
      */
     function reportUsageToSheet(eduAdmin, schoolName, reportType) {
-      if (!USAGE_STATS_SCRIPT_URL || !String(USAGE_STATS_SCRIPT_URL).trim()) return;
-      if (!schoolName && !eduAdmin) return;
+      const url = String(USAGE_STATS_SCRIPT_URL || '').trim();
+      if (!url) {
+        console.info('[إحصائيات] USAGE_STATS_SCRIPT_URL فارغ — لم يُرسل شيء. الصق رابط Apps Script في الملف.');
+        return;
+      }
+
+      const admin = String(eduAdmin || appState.settings.eduAdmin || '').trim();
+      const school = String(schoolName || appState.settings.schoolName || '').trim();
+      if (!admin && !school) {
+        console.warn('[إحصائيات] لا يوجد اسم إدارة ولا مدرسة للإرسال.');
+        return;
+      }
+
+      const typeLabel =
+        reportType === 'semester' || reportType === 'كشف فصل' ? 'كشف فصل' : 'إشعار فترة';
 
       const dayKey = new Date().toISOString().slice(0, 10);
-      const dedupeKey = `alryan_usage_${dayKey}_${schoolName || ''}_${eduAdmin || ''}`;
+      const dedupeKey = `alryan_usage_${dayKey}_${school}_${admin}`;
       try {
-        if (localStorage.getItem(dedupeKey)) return;
+        if (localStorage.getItem(dedupeKey) === '1') {
+          console.info('[إحصائيات] تم الإرسال مسبقاً اليوم لهذه المدرسة — تخطي.');
+          return;
+        }
       } catch (e) {}
 
-      const payload = {
-        eduAdmin: eduAdmin || '',
-        schoolName: schoolName || '',
-        reportType: reportType === 'semester' ? 'كشف فصل' : 'إشعار فترة',
+      // بناء رابط GET
+      const params = new URLSearchParams({
+        eduAdmin: admin,
+        schoolName: school,
+        reportType: typeLabel,
         date: new Date().toISOString()
-      };
+      });
+      const fullUrl = url + (url.includes('?') ? '&' : '?') + params.toString();
 
-      // text/plain + no-cors يتجنب مشاكل CORS مع Google Apps Script
-      try {
-        fetch(USAGE_STATS_SCRIPT_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        }).then(() => {
+      console.info('[إحصائيات] جاري الإرسال:', { admin, school, typeLabel });
+
+      // طريقة 1: fetch GET
+      fetch(fullUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' })
+        .then(() => {
           try {
             localStorage.setItem(dedupeKey, '1');
           } catch (e) {}
-        }).catch(() => {});
-      } catch (e) {}
+          console.info('[إحصائيات] تم إرسال الطلب.');
+        })
+        .catch((err) => {
+          console.warn('[إحصائيات] فشل fetch، تجربة صورة تتبع:', err);
+          // طريقة 2 احتياطية: طلب عبر صورة (يعمل حتى مع قيود بعض المتصفحات)
+          try {
+            const img = new Image();
+            img.referrerPolicy = 'no-referrer';
+            img.src = fullUrl + '&_img=1&_t=' + Date.now();
+            try {
+              localStorage.setItem(dedupeKey, '1');
+            } catch (e2) {}
+          } catch (e3) {}
+        });
     }
 
     function parseNoorWorkbook(workbook) {
