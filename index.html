@@ -31,6 +31,12 @@
 
   <!-- مكتبة SheetJS لقراءة وتصدير ملفات Excel -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
 
   <!-- مكتبة Chart.js للرسوم البيانية -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -554,14 +560,14 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <!-- زر استيراد ملف إكسل -->
+        <!-- زر استيراد ملف (Excel / PDF) -->
         <label for="excelFileInput" class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
           </svg>
-          استيراد ملف إكسل
+          استيراد ملف (Excel / PDF)
         </label>
-        <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" />
+        <input type="file" id="excelFileInput" accept=".xlsx,.xls,.pdf,application/pdf" class="hidden" />
 
         <!-- زر تغيير الشعار -->
         <label for="logoFileInput" class="cursor-pointer bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-lg transition flex items-center gap-1.5">
@@ -617,7 +623,7 @@
       </div>
       <h2 class="text-xl font-extrabold text-slate-800 mb-2">مرحباً بك في نظام تحليل نتائج الطلاب</h2>
       <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6">
-        قم باستيراد ملف إكسل نظام نور (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span> أو <span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) لتوليد التقارير الستة والرسوم البيانية فوراً مع حفظ البيانات محلياً في متصفحك.
+        قم باستيراد ملف نظام نور — Excel أو PDF (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span>) وExcel لكشف الفصل (<span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) — لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً.
       </p>
       <label for="excelFileInput" class="inline-flex cursor-pointer bg-moe hover:bg-moe-dark text-white font-bold px-6 py-3 rounded-xl shadow transition items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1656,6 +1662,177 @@
         });
     }
 
+
+    /* ================= دعم PDF: إشعار الفترة وكشف الفصل ================= */
+    // حروف تقارير نور مرتبة كترتيب Unicode Presentation Forms-B (بدءاً من FE81)
+    function decodeNoorPdfText(raw) {
+      if (!/[\u02e0-\u03fc\u0bcc]/.test(raw)) return raw.replace(/\u001d/g, ':').trim();
+      const punct = { '\u0003': ' ', '\u001d': ':', '\u0010': '-', '\u0011': '.', '\u0012': '/', '\u0bcc': 'الله', '\u02ef': 'ء' };
+      return Array.from(raw).reverse().map((ch) => {
+        const code = ch.charCodeAt(0);
+        if (code >= 0x381 && code <= 0x3fc) return String.fromCharCode(code - 0x381 + 0xfe81).normalize('NFKC');
+        return punct[ch] || ch;
+      }).join('')
+        .replace(/\d+(\.\d+)?/g, (m) => Array.from(m).reverse().join(''))
+        .replace(/\s+/g, ' ').trim();
+    }
+
+    // تجميع عناصر الصفحة في أسطر (من الأعلى للأسفل، ومن اليمين لليسار)
+    function pdfItemsToLines(items) {
+      const lines = [];
+      items.forEach((it) => {
+        const text = decodeNoorPdfText(it.str);
+        if (!text) return;
+        const x = it.transform[4] + (it.width || 0) / 2;
+        const y = it.transform[5];
+        let line = lines.find((l) => Math.abs(l.y - y) < 2.5);
+        if (!line) lines.push((line = { y, items: [] }));
+        line.items.push({ x, text });
+      });
+      lines.sort((a, b) => b.y - a.y);
+      lines.forEach((l) => {
+        l.items.sort((a, b) => b.x - a.x);
+        l.text = l.items.map((i) => i.text).join(' ');
+      });
+      return lines;
+    }
+
+    function parseNoorPdfPage(lines) {
+      const all = lines.flatMap((l) => l.items);
+      const isSemester = lines.some((l) => /كشف درجات|اسم المدرسة/.test(l.text));
+      const lineWith = (re) => lines.find((l) => l.items.some((i) => re.test(i.text)));
+      // القيمة المجاورة (يساراً) لعنوان في السطر نفسه
+      const valueFor = (re) => {
+        const line = lineWith(re);
+        if (!line) return '';
+        const at = line.items.findIndex((i) => re.test(i.text));
+        const next = line.items.slice(at + 1).find((i) => i.text !== ':');
+        return next ? next.text : '';
+      };
+      const arabic = /[\u0621-\u064a]/;
+
+      const name = valueFor(/^اسم الطالب/);
+      if (!arabic.test(name)) return null;
+
+      const sectionLine = lineWith(isSemester ? /^الفصل\s*:/ : /^الفصل$/);
+      const section = (sectionLine && sectionLine.items.find((i) => /^\d+$/.test(i.text)) || {}).text || '1';
+
+      const gradeSource = isSemester
+        ? (all.find((i) => i.text.includes('كشف درجات') || i.text.includes('إشعار درجات')) || {}).text || ''
+        : valueFor(/^الصف$/);
+      let grade = gradeSource.replace(/^.*?-\s*/, '').replace(/ى(?=\s|$)/g, 'ي').trim() || DEFAULT_META.gradeLabel;
+
+      // الأعمدة من عناوين الجدول
+      const scoreHead = all.find((i) => (isSemester ? i.text === 'المجموع' : i.text === 'مجموع'));
+      const maxHead = all.find((i) => i.text === 'العظمى');
+      const startIdx = lines.findIndex((l) => l.items.some((i) => (isSemester ? i.text === 'المواد الدراسية' : i.text === 'العظمى')));
+      const numberAt = (line, head) => {
+        const item = head && line.items.find((i) => Math.abs(i.x - head.x) < 14 && /^\d+(\.\d+)?$/.test(i.text));
+        return item ? Number(item.text) : null;
+      };
+
+      const subjects = {};
+      let totalScore = 0;
+      let totalMax = 0;
+      let declaredTotal = null;
+      for (let r = startIdx + 1; startIdx >= 0 && r < lines.length; r++) {
+        const line = lines[r];
+        if (/Section Ranking|الترتيب على|درجة المواظبة/.test(line.text)) break;
+        const label = line.items[0];
+        if (label.text === 'المجموع' && !isSemester) {
+          declaredTotal = numberAt(line, scoreHead);
+          break;
+        }
+        const score = numberAt(line, scoreHead);
+        const max = isSemester ? 100 : numberAt(line, maxHead);
+        const subject = cleanSubjectName(label.text);
+        if (!arabic.test(subject) || score === null || !max) continue;
+        subjects[subject] = { score, max, percent: (score / max) * 100 };
+        totalScore += score;
+        totalMax += max;
+      }
+
+      let overallPercent = totalMax > 0 ? (totalScore / totalMax) * 100 : 0;
+      if (isSemester) {
+        const average = Number(valueFor(/^المعدل\s*:/));
+        if (average > 0 && average <= 100) overallPercent = average;
+      }
+
+      // اسم المدير في السطر التالي لعنوانه
+      let principal = '';
+      const pIdx = lines.findIndex((l) => l.items.some((i) => /^(قائد|مدير) المدرسة/.test(i.text)));
+      if (pIdx >= 0) {
+        const head = lines[pIdx].items.find((i) => /^(قائد|مدير) المدرسة/.test(i.text));
+        const found = lines.slice(pIdx + 1, pIdx + 4).flatMap((l) => l.items)
+          .find((i) => Math.abs(i.x - head.x) < 60 && i.text !== 'الختم');
+        principal = found ? found.text : '';
+      }
+      const title = (re) => (all.find((i) => re.test(i.text)) || {}).text || '';
+      const meta = extractReportMetaFromRows([[
+        title(/^14\d\d\s*-\s*14\d\d$/),
+        title(/^(كشف درجات )?الفصل (الأول|الثاني|الثالث)/),
+        title(/^إشعار\s+(ال)?فترة/),
+        principal ? `مدير المدرسة ${principal}` : ''
+      ]]);
+
+      const school = isSemester
+        ? valueFor(/^اسم المدرسة/)
+        : (all.find((i) => i.x > 380 && /^(ثانوية|متوسطة|ابتدائية|مدرسة|مجمع)/.test(i.text)) || {}).text || '';
+
+      return {
+        type: isSemester ? 'semester' : 'period',
+        name,
+        grade,
+        className: normalizeClassLabel(grade, section),
+        subjects,
+        totalScore: Math.round(totalScore * 10) / 10,
+        totalMax: Math.round(totalMax * 10) / 10,
+        overallPercent,
+        mismatch: declaredTotal !== null && Math.abs(declaredTotal - totalScore) > 0.01,
+        eduAdmin: title(/العامة للتعليم/),
+        schoolName: school,
+        meta
+      };
+    }
+
+    async function parseNoorPdf(arrayBuffer) {
+      if (typeof pdfjsLib === 'undefined') throw new Error('مكتبة PDF غير محمّلة');
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const students = [];
+      const skipped = [];
+      const subjectsSet = new Set();
+      const classesSet = new Set();
+      let first = null;
+
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const content = await (await pdf.getPage(i)).getTextContent();
+        const parsed = parseNoorPdfPage(pdfItemsToLines(content.items));
+        if (!parsed || !Object.keys(parsed.subjects).length || parsed.mismatch) {
+          skipped.push(parsed ? parsed.name : `صفحة ${i}`);
+          continue;
+        }
+        first = first || parsed;
+        classesSet.add(parsed.className);
+        Object.keys(parsed.subjects).forEach((s) => subjectsSet.add(s));
+        const { name, className, subjects, totalScore, totalMax, overallPercent } = parsed;
+        students.push({ name, className, subjects, totalScore, totalMax, overallPercent });
+      }
+
+      return {
+        students,
+        skipped,
+        subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
+        classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
+        reportType: first ? first.type : 'period',
+        gradeLabel: first ? first.grade : DEFAULT_META.gradeLabel,
+        eduAdmin: first ? first.eduAdmin : '',
+        schoolName: first ? first.schoolName : '',
+        reportMeta: first ? first.meta : {}
+      };
+    }
+
+
+
     /* قراءة المدير والعام والفصل والفترة من الورقة */
     function extractReportMetaFromRows(rows) {
       const out = { principalName: '', academicYear: '', term: '', period: '' };
@@ -2645,21 +2822,33 @@
         document.getElementById('statusBanner').classList.add('hidden');
       });
 
-      // رفع ملف إكسل
+      // رفع ملف إكسل أو PDF
       document.getElementById('excelFileInput')?.addEventListener('change', (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
 
+        const isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+        showStatus(isPdf ? 'جاري قراءة ملف PDF...' : 'جاري قراءة ملف الإكسل...', 'info');
+
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
           try {
             const data = new Uint8Array(e.target.result);
-            const workbook = XLSX.read(data, { type: 'array' });
-            const parsed = parseNoorWorkbook(workbook);
+            let parsed;
 
-            if (!parsed || parsed.students.length === 0) {
-              showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
-              return;
+            if (isPdf) {
+              parsed = await parseNoorPdf(data.buffer);
+              if (!parsed || parsed.students.length === 0) {
+                showStatus('لم يتم العثور على بيانات طلاب في ملف PDF.', 'error');
+                return;
+              }
+            } else {
+              const workbook = XLSX.read(data, { type: 'array' });
+              parsed = parseNoorWorkbook(workbook);
+              if (!parsed || parsed.students.length === 0) {
+                showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
+                return;
+              }
             }
 
             appState.students = parsed.students;
@@ -2673,7 +2862,6 @@
                     appState.meta.term = info.term || DEFAULT_META.term;
                     appState.meta.period = info.period || DEFAULT_META.period;
 
-            // تحديث الإدارة والمدرسة من ملف نور إن وُجدت
             if (parsed.eduAdmin) appState.settings.eduAdmin = parsed.eduAdmin;
             const previousSchool = appState.settings.schoolName;
                     if (parsed.schoolName) appState.settings.schoolName = parsed.schoolName;
@@ -2689,7 +2877,6 @@
             showDashboard();
             renderAllReports();
 
-            // إحصائيات الاستخدام: اسم الإدارة + اسم المدرسة فقط (بدون بيانات طلاب)
             reportUsageToSheet(
               parsed.eduAdmin || appState.settings.eduAdmin,
               parsed.schoolName || appState.settings.schoolName,
@@ -2697,10 +2884,11 @@
             );
 
             const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
-            showStatus(`تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`, 'success');
+            const srcLabel = isPdf ? 'PDF' : 'Excel';
+            showStatus(`تم استيراد (${typeLabel} / ${srcLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.${parsed.skipped && parsed.skipped.length ? ` لم تُستورد درجات: ${parsed.skipped.join('، ')}.` : ''}`, 'success');
           } catch (err) {
             console.error(err);
-            showStatus('حدث خطأ أثناء قراءة ملف الإكسل. يرجى التأكد من سلامة الملف.', 'error');
+            showStatus('حدث خطأ أثناء قراءة الملف. يرجى التأكد من سلامة الملف أو صيغته.', 'error');
           } finally {
             event.target.value = '';
           }
