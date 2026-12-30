@@ -726,6 +726,14 @@
       gradeLabel: 'الأول الثانوي'
     };
 
+    /**
+     * رابط تطبيق Google Apps Script المرتبط بجدول الإحصائيات.
+     * بعد نشر السكربت (الخطوات في الدليل) الصق الرابط هنا بين علامتي الاقتباس.
+     * مثال: 'https://script.google.com/macros/s/XXXX/exec'
+     * اتركه فارغاً لتعطيل الإرسال.
+     */
+    const USAGE_STATS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwJcinS-1zGU6N-O5aijs2ejN_K-ZzEcXIk3y-ujLuEmEtNvnuvDLPIIPUJjAFYauHJ/exec';
+
     const appState = {
       students: [],
       subjects: [],
@@ -1395,18 +1403,124 @@
       return 'period';
     }
 
+    /* استخراج اسم الإدارة التعليمية واسم المدرسة من صفوف ملف نور */
+    function extractSchoolMetaFromRows(rows) {
+      let eduAdmin = '';
+      let schoolName = '';
+      if (!rows || !rows.length) return { eduAdmin, schoolName };
+
+      const scanLimit = Math.min(rows.length, 25);
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rows[r];
+        if (!row) continue;
+        for (let c = 0; c < row.length; c++) {
+          const cell = String(row[c] ?? '').trim();
+          if (!cell) continue;
+
+          // الإدارة التعليمية / المنطقة
+          if (!eduAdmin && (cell.includes('الإدارة العامة للتعليم') || cell.includes('إدارة التعليم'))) {
+            eduAdmin = cell.replace(/\s+/g, ' ').trim();
+          }
+
+          // اسم المدرسة من وسم "اسم المدرسة"
+          if (!schoolName && (cell === 'اسم المدرسة:' || cell === 'اسم المدرسة' || cell === 'School Name:' || cell === 'School Name')) {
+            // ابحث عن قيمة عربية مجاورة
+            for (let k = 0; k < row.length; k++) {
+              if (k === c) continue;
+              const val = String(row[k] ?? '').trim();
+              if (val && /[\u0600-\u06FF]/.test(val) && !val.includes('اسم') && !val.includes('School') && val.length > 3) {
+                schoolName = val;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // إشعار الفترة: غالباً اسم المدرسة في صف ثابت قرب الإدارة
+      if (!schoolName) {
+        for (let r = 0; r < scanLimit; r++) {
+          const row = rows[r];
+          if (!row) continue;
+          for (let c = 0; c < row.length; c++) {
+            const cell = String(row[c] ?? '').trim();
+            if (
+              cell &&
+              /[\u0600-\u06FF]/.test(cell) &&
+              (cell.includes('ثانوية') || cell.includes('متوسطة') || cell.includes('ابتدائية') || cell.includes('مدرسة') || cell.includes('مسارات')) &&
+              !cell.includes('الإدارة') &&
+              !cell.includes('التعليم بمنطقة') &&
+              cell.length > 4
+            ) {
+              schoolName = cell.replace(/\s+/g, ' ').trim();
+              break;
+            }
+          }
+          if (schoolName) break;
+        }
+      }
+
+      return { eduAdmin, schoolName };
+    }
+
+    /**
+     * إرسال اسم الإدارة والمدرسة فقط إلى Google Sheet عبر Apps Script.
+     * لا يُرسل أي درجات أو أسماء طلاب.
+     * يُرسل مرة واحدة لكل مدرسة في اليوم (لتجنب التكرار).
+     */
+    function reportUsageToSheet(eduAdmin, schoolName, reportType) {
+      if (!USAGE_STATS_SCRIPT_URL || !String(USAGE_STATS_SCRIPT_URL).trim()) return;
+      if (!schoolName && !eduAdmin) return;
+
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const dedupeKey = `alryan_usage_${dayKey}_${schoolName || ''}_${eduAdmin || ''}`;
+      try {
+        if (localStorage.getItem(dedupeKey)) return;
+      } catch (e) {}
+
+      const payload = {
+        eduAdmin: eduAdmin || '',
+        schoolName: schoolName || '',
+        reportType: reportType === 'semester' ? 'كشف فصل' : 'إشعار فترة',
+        date: new Date().toISOString()
+      };
+
+      // text/plain + no-cors يتجنب مشاكل CORS مع Google Apps Script
+      try {
+        fetch(USAGE_STATS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        }).then(() => {
+          try {
+            localStorage.setItem(dedupeKey, '1');
+          } catch (e) {}
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
     function parseNoorWorkbook(workbook) {
       const students = [];
       const subjectsSet = new Set();
       const classesSet = new Set();
       let detectedType = 'period';
       let detectedGrade = '';
+      let detectedEduAdmin = '';
+      let detectedSchoolName = '';
 
       workbook.SheetNames.forEach((sheetName) => {
         const sheet = workbook.Sheets[sheetName];
         if (!sheet) return;
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
         if (!rows || rows.length < 15) return;
+
+        // استخراج الإدارة والمدرسة من أول ورقة فقط
+        if (!detectedEduAdmin && !detectedSchoolName) {
+          const meta = extractSchoolMetaFromRows(rows);
+          if (meta.eduAdmin) detectedEduAdmin = meta.eduAdmin;
+          if (meta.schoolName) detectedSchoolName = meta.schoolName;
+        }
 
         const sheetType = detectSheetType(rows);
         detectedType = sheetType;
@@ -1432,7 +1546,9 @@
         subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
         classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
         reportType: detectedType,
-        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel
+        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
+        eduAdmin: detectedEduAdmin,
+        schoolName: detectedSchoolName
       };
     }
 
@@ -2278,10 +2394,24 @@
             appState.classes = parsed.classes;
             appState.reportType = parsed.reportType || 'period';
             if (parsed.gradeLabel) appState.meta.gradeLabel = parsed.gradeLabel;
+
+            // تحديث الإدارة والمدرسة من ملف نور إن وُجدت
+            if (parsed.eduAdmin) appState.settings.eduAdmin = parsed.eduAdmin;
+            if (parsed.schoolName) appState.settings.schoolName = parsed.schoolName;
+            if (parsed.eduAdmin || parsed.schoolName) saveSettingsLocally();
+
             saveDataLocally();
             applySettingsToUI();
             showDashboard();
             renderAllReports();
+
+            // إحصائيات الاستخدام: اسم الإدارة + اسم المدرسة فقط (بدون بيانات طلاب)
+            reportUsageToSheet(
+              parsed.eduAdmin || appState.settings.eduAdmin,
+              parsed.schoolName || appState.settings.schoolName,
+              parsed.reportType
+            );
+
             const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
             showStatus(`تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`, 'success');
           } catch (err) {
