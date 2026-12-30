@@ -252,6 +252,134 @@
       font-weight: 600;
     }
 
+
+    /* ===== عرض الجوال: قوائم/بطاقات سلسة ===== */
+    .mobile-cards { display: none; }
+    .desktop-only-table { display: block; }
+
+    @media (max-width: 768px) {
+      .desktop-only-table { display: none !important; }
+      .mobile-cards { display: block !important; }
+
+      /* شريط التبويبات قابل للتمرير */
+      nav.tab-nav-scroll {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 0.5rem;
+        padding-bottom: 0.25rem;
+      }
+      nav.tab-nav-scroll .tab-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 12px !important;
+        padding: 0.55rem 0.85rem !important;
+      }
+
+      /* بطاقة طالب */
+      .m-card {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+      }
+      .m-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #f1f5f9;
+      }
+      .m-card-name {
+        font-weight: 800;
+        font-size: 14px;
+        color: #0f172a;
+        line-height: 1.35;
+      }
+      .m-card-meta {
+        font-size: 11px;
+        font-weight: 700;
+        color: #0f5c4d;
+        margin-top: 2px;
+      }
+      .m-card-total {
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .m-card-total .num {
+        font-size: 16px;
+        font-weight: 800;
+        color: #0f5c4d;
+        display: block;
+        direction: ltr;
+      }
+      .m-card-total .lbl {
+        font-size: 10px;
+        color: #64748b;
+        font-weight: 600;
+      }
+      .m-subj-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .m-subj-item {
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 6px 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 4px;
+        min-height: 36px;
+      }
+      .m-subj-item.weak {
+        background: #fef2f2;
+      }
+      .m-subj-name {
+        font-size: 11px;
+        font-weight: 700;
+        color: #334155;
+        line-height: 1.2;
+      }
+      .m-subj-val {
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f172a;
+        white-space: nowrap;
+      }
+      .m-section-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: #0f5c4d;
+        background: #e6f4f1;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin: 12px 0 10px;
+        text-align: center;
+      }
+      .sheet-page {
+        padding: 10px !important;
+        margin-bottom: 12px !important;
+        border-radius: 12px !important;
+      }
+      .official-header, .official-footer {
+        display: none !important;
+      }
+      /* إخفاء كليشة التقارير على الشاشة للجوال — تظهر عند الطباعة */
+    }
+
+    @media print {
+      .mobile-cards { display: none !important; }
+      .desktop-only-table { display: block !important; }
+      .official-header, .official-footer { display: block !important; }
+    }
+
     /* قواعد الطباعة الطولية A4 Portrait */
     @page {
       size: A4 portrait;
@@ -489,7 +617,7 @@
       </div>
       <h2 class="text-xl font-extrabold text-slate-800 mb-2">مرحباً بك في نظام تحليل نتائج الطلاب</h2>
       <p class="text-sm text-slate-600 max-w-xl mx-auto mb-6">
-        قم باستيراد ملف إكسل نظام نور (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span> أو <span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) لتوليد التقارير الستة والرسوم البيانية فوراً مع حفظ البيانات محلياً في متصفحك.
+        قم باستيراد ملف Excel من نظام نور (<span class="font-bold text-moe" dir="ltr">EP_PeriodNotificationReport</span> أو <span class="font-bold text-moe" dir="ltr">EP_SemesterMarksReport</span>) لتوليد التقارير والرسوم فوراً مع حفظ البيانات محلياً في متصفحك.
       </p>
       <label for="excelFileInput" class="inline-flex cursor-pointer bg-moe hover:bg-moe-dark text-white font-bold px-6 py-3 rounded-xl shadow transition items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -609,7 +737,7 @@
       </div>
 
       <!-- شريط التبويبات الستة -->
-      <nav class="no-print bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
+      <nav class="no-print tab-nav-scroll bg-white rounded-xl shadow-sm border border-slate-200 p-2 mb-4 flex flex-wrap gap-2">
         <button type="button" data-tab="tab-classes-scores" class="tab-btn active-tab bg-moe text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-lg transition">
           1. الفصول (بالدرجات)
         </button>
@@ -652,6 +780,30 @@
   </main>
 
   <!-- نافذة إعدادات المدرسة (Modal) -->
+
+  <!-- نافذة اسم الموجه الطلابي (أول مرة) -->
+  <div id="counselorModal" class="no-print hidden fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+      <div class="bg-moe text-white px-5 py-4">
+        <h3 class="font-extrabold text-base">مرحباً بك في نظام تحليل النتائج</h3>
+        <p class="text-xs text-emerald-100 mt-1">أدخل اسمك ليظهر في تذييل التقارير والكليشة الرسمية</p>
+      </div>
+      <div class="p-5 space-y-3">
+        <label for="counselorWelcomeInput" class="block text-xs font-bold text-slate-700">اسم الموجه الطلابي</label>
+        <input type="text" id="counselorWelcomeInput" autocomplete="name"
+          class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-moe text-center"
+          placeholder="مثال: عبدالرحمن بن عبدالعزيز التلال" />
+        <p id="counselorWelcomeError" class="text-red-600 text-xs font-bold hidden">يرجى كتابة الاسم قبل المتابعة</p>
+        <p class="text-[11px] text-slate-500 font-semibold leading-relaxed">
+          يُحفظ الاسم محلياً على هذا الجهاز فقط، ويمكن تعديله لاحقاً من «إعدادات المدرسة».
+        </p>
+      </div>
+      <div class="bg-slate-50 px-5 py-3 flex items-center justify-end gap-2 border-t border-slate-200">
+        <button type="button" id="saveCounselorWelcomeBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-moe hover:bg-moe-dark text-white transition">حفظ والمتابعة</button>
+      </div>
+    </div>
+  </div>
+
   <div id="settingsModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
       <div class="bg-moe text-white px-5 py-3.5 flex items-center justify-between">
@@ -715,7 +867,7 @@
     const DEFAULT_SETTINGS = {
       eduAdmin: 'الإدارة العامة للتعليم بمنطقة القصيم',
       schoolName: 'ثانوية الريان ببريدة - مسارات',
-      counselorName: 'عبدالرحمن بن عبدالعزيز التلال',
+      counselorName: '',
       principalName: 'ياسر بن عبدالعزيز الفراج'
     };
 
@@ -725,6 +877,14 @@
       period: 'إشعار الفترة الثانية',
       gradeLabel: 'الأول الثانوي'
     };
+
+    /**
+     * رابط تطبيق Google Apps Script المرتبط بجدول الإحصائيات.
+     * بعد نشر السكربت (الخطوات في الدليل) الصق الرابط هنا بين علامتي الاقتباس.
+     * مثال: 'https://script.google.com/macros/s/XXXX/exec'
+     * اتركه فارغاً لتعطيل الإرسال.
+     */
+    const USAGE_STATS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwJcinS-1zGU6N-O5aijs2ejN_K-ZzEcXIk3y-ujLuEmEtNvnuvDLPIIPUJjAFYauHJ/exec';
 
     const appState = {
       students: [],
@@ -991,6 +1151,48 @@
       }
     }
 
+
+    function isCounselorNameMissing() {
+      return !(appState.settings.counselorName || '').trim();
+    }
+
+    function openCounselorWelcomeModal() {
+      const modal = document.getElementById('counselorModal');
+      const input = document.getElementById('counselorWelcomeInput');
+      const err = document.getElementById('counselorWelcomeError');
+      if (!modal) return;
+      if (err) err.classList.add('hidden');
+      if (input) {
+        input.value = (appState.settings.counselorName || '').trim();
+        setTimeout(() => input.focus(), 80);
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeCounselorWelcomeModal() {
+      document.getElementById('counselorModal')?.classList.add('hidden');
+    }
+
+    function maybePromptCounselorName() {
+      if (isCounselorNameMissing()) openCounselorWelcomeModal();
+    }
+
+    function saveCounselorWelcomeName() {
+      const input = document.getElementById('counselorWelcomeInput');
+      const err = document.getElementById('counselorWelcomeError');
+      const name = (input?.value || '').trim();
+      if (!name || name.length < 3) {
+        err?.classList.remove('hidden');
+        input?.focus();
+        return;
+      }
+      appState.settings.counselorName = name;
+      saveSettingsLocally();
+      applySettingsToUI();
+      closeCounselorWelcomeModal();
+      showStatus('تم حفظ اسم الموجه الطلابي: ' + name, 'success');
+    }
+
     function loadAllLocally() {
       try {
         const savedSettings = localStorage.getItem(STORAGE_KEYS.settings);
@@ -1032,8 +1234,10 @@
             renderAllReports();
           }
         }
+        maybePromptCounselorName();
       } catch (e) {
         console.warn('خطأ أثناء استرجاع البيانات المحلية:', e);
+        maybePromptCounselorName();
       }
     }
 
@@ -1326,7 +1530,7 @@
           if (headerRowIdx === r && (cell === 'مجموع' || cell === 'المجموع')) {
             totalCol = c;
           }
-          if (headerRowIdx === r && cell.includes('النهاية العظمى')) {
+          if (headerRowIdx === r && (/النهاية\s*العظم[ىي]/.test(cell) || cell.includes('النهاية العظمى') || cell.includes('النهاية العظمي'))) {
             maxCol = c;
           }
         }
@@ -1395,18 +1599,153 @@
       return 'period';
     }
 
+    /* استخراج اسم الإدارة التعليمية واسم المدرسة من صفوف ملف نور */
+    function extractSchoolMetaFromRows(rows) {
+      let eduAdmin = '';
+      let schoolName = '';
+      if (!rows || !rows.length) return { eduAdmin, schoolName };
+
+      const scanLimit = Math.min(rows.length, 25);
+      for (let r = 0; r < scanLimit; r++) {
+        const row = rows[r];
+        if (!row) continue;
+        for (let c = 0; c < row.length; c++) {
+          const cell = String(row[c] ?? '').trim();
+          if (!cell) continue;
+
+          // الإدارة التعليمية / المنطقة
+          if (!eduAdmin && (cell.includes('الإدارة العامة للتعليم') || cell.includes('إدارة التعليم'))) {
+            eduAdmin = cell.replace(/\s+/g, ' ').trim();
+          }
+
+          // اسم المدرسة من وسم "اسم المدرسة"
+          if (!schoolName && (cell === 'اسم المدرسة:' || cell === 'اسم المدرسة' || cell === 'School Name:' || cell === 'School Name')) {
+            // ابحث عن قيمة عربية مجاورة
+            for (let k = 0; k < row.length; k++) {
+              if (k === c) continue;
+              const val = String(row[k] ?? '').trim();
+              if (val && /[\u0600-\u06FF]/.test(val) && !val.includes('اسم') && !val.includes('School') && val.length > 3) {
+                schoolName = val;
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // إشعار الفترة: غالباً اسم المدرسة في صف ثابت قرب الإدارة
+      if (!schoolName) {
+        for (let r = 0; r < scanLimit; r++) {
+          const row = rows[r];
+          if (!row) continue;
+          for (let c = 0; c < row.length; c++) {
+            const cell = String(row[c] ?? '').trim();
+            if (
+              cell &&
+              /[\u0600-\u06FF]/.test(cell) &&
+              (cell.includes('ثانوية') || cell.includes('متوسطة') || cell.includes('ابتدائية') || cell.includes('مدرسة') || cell.includes('مسارات')) &&
+              !cell.includes('الإدارة') &&
+              !cell.includes('التعليم بمنطقة') &&
+              cell.length > 4
+            ) {
+              schoolName = cell.replace(/\s+/g, ' ').trim();
+              break;
+            }
+          }
+          if (schoolName) break;
+        }
+      }
+
+      return { eduAdmin, schoolName };
+    }
+
+    /**
+     * إرسال اسم الإدارة والمدرسة فقط إلى Google Sheet عبر Apps Script.
+     * لا يُرسل أي درجات أو أسماء طلاب.
+     * الطريقة: GET مع معاملات في الرابط (الأكثر توافقاً مع Google Apps Script).
+     * يُرسل مرة واحدة لكل مدرسة في اليوم من نفس المتصفح.
+     */
+    function reportUsageToSheet(eduAdmin, schoolName, reportType) {
+      const url = String(USAGE_STATS_SCRIPT_URL || '').trim();
+      if (!url) {
+        console.info('[إحصائيات] USAGE_STATS_SCRIPT_URL فارغ — لم يُرسل شيء. الصق رابط Apps Script في الملف.');
+        return;
+      }
+
+      const admin = String(eduAdmin || appState.settings.eduAdmin || '').trim();
+      const school = String(schoolName || appState.settings.schoolName || '').trim();
+      if (!admin && !school) {
+        console.warn('[إحصائيات] لا يوجد اسم إدارة ولا مدرسة للإرسال.');
+        return;
+      }
+
+      const typeLabel =
+        reportType === 'semester' || reportType === 'كشف فصل' ? 'كشف فصل' : 'إشعار فترة';
+
+      const dayKey = new Date().toISOString().slice(0, 10);
+      const dedupeKey = `alryan_usage_${dayKey}_${school}_${admin}`;
+      try {
+        if (localStorage.getItem(dedupeKey) === '1') {
+          console.info('[إحصائيات] تم الإرسال مسبقاً اليوم لهذه المدرسة — تخطي.');
+          return;
+        }
+      } catch (e) {}
+
+      // بناء رابط GET
+      const params = new URLSearchParams({
+        eduAdmin: admin,
+        schoolName: school,
+        reportType: typeLabel,
+        date: new Date().toISOString()
+      });
+      const fullUrl = url + (url.includes('?') ? '&' : '?') + params.toString();
+
+      console.info('[إحصائيات] جاري الإرسال:', { admin, school, typeLabel });
+
+      // طريقة 1: fetch GET
+      fetch(fullUrl, { method: 'GET', mode: 'no-cors', credentials: 'omit' })
+        .then(() => {
+          try {
+            localStorage.setItem(dedupeKey, '1');
+          } catch (e) {}
+          console.info('[إحصائيات] تم إرسال الطلب.');
+        })
+        .catch((err) => {
+          console.warn('[إحصائيات] فشل fetch، تجربة صورة تتبع:', err);
+          // طريقة 2 احتياطية: طلب عبر صورة (يعمل حتى مع قيود بعض المتصفحات)
+          try {
+            const img = new Image();
+            img.referrerPolicy = 'no-referrer';
+            img.src = fullUrl + '&_img=1&_t=' + Date.now();
+            try {
+              localStorage.setItem(dedupeKey, '1');
+            } catch (e2) {}
+          } catch (e3) {}
+        });
+    }
+
+
     function parseNoorWorkbook(workbook) {
       const students = [];
       const subjectsSet = new Set();
       const classesSet = new Set();
       let detectedType = 'period';
       let detectedGrade = '';
+      let detectedEduAdmin = '';
+      let detectedSchoolName = '';
 
       workbook.SheetNames.forEach((sheetName) => {
         const sheet = workbook.Sheets[sheetName];
         if (!sheet) return;
         const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
         if (!rows || rows.length < 15) return;
+
+        // استخراج الإدارة والمدرسة من أول ورقة فقط
+        if (!detectedEduAdmin && !detectedSchoolName) {
+          const meta = extractSchoolMetaFromRows(rows);
+          if (meta.eduAdmin) detectedEduAdmin = meta.eduAdmin;
+          if (meta.schoolName) detectedSchoolName = meta.schoolName;
+        }
 
         const sheetType = detectSheetType(rows);
         detectedType = sheetType;
@@ -1432,7 +1771,9 @@
         subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
         classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
         reportType: detectedType,
-        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel
+        gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
+        eduAdmin: detectedEduAdmin,
+        schoolName: detectedSchoolName
       };
     }
 
@@ -1591,16 +1932,36 @@
         });
         tbody += '</tbody>';
 
+        // بطاقات الجوال
+        let mobileCards = `<div class="m-section-title">فصل ${clsName} — الدرجات</div>`;
+        clsStudents.forEach((st, i) => {
+          let subjHtml = '';
+          appState.subjects.forEach((s) => {
+            const rec = getStudentSubject(st, s);
+            const weak = rec && rec.percent < appState.threshold;
+            const val = rec ? `${rec.score} <span style="font-size:10px;opacity:.75">(${Math.round(rec.percent)}%)</span>` : '—';
+            subjHtml += `<div class="m-subj-item${weak ? ' weak' : ''}"><span class="m-subj-name">${shortenSubjectName(s)}</span><span class="m-subj-val">${val}</span></div>`;
+          });
+          mobileCards += `<div class="m-card">
+            <div class="m-card-head">
+              <div><div class="m-card-name">${i + 1}. ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
+              <div class="m-card-total"><span class="num">${st.totalScore}</span><span class="lbl">المجموع</span></div>
+            </div>
+            <div class="m-subj-grid">${subjHtml}</div>
+          </div>`;
+        });
+
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`كشف درجات طلاب الفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table scores-table">
                 ${colgroup}
                 ${thead}
                 ${tbody}
               </table>
             </div>
+            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`كشف الدرجات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -1662,16 +2023,37 @@
         });
         tbody += '</tbody>';
 
+        let mobileCards = `<div class="m-section-title">فصل ${clsName} — التقديرات</div>`;
+        clsStudents.forEach((st, i) => {
+          const overallInfo = getGradeInfo(st.overallPercent, appState.threshold);
+          let subjHtml = '';
+          appState.subjects.forEach((s) => {
+            const rec = getStudentSubject(st, s);
+            const info = rec ? getGradeInfo(rec.percent, appState.threshold) : null;
+            const weak = rec && rec.percent < appState.threshold;
+            const val = info ? info.label : '—';
+            subjHtml += `<div class="m-subj-item${weak ? ' weak' : ''}"><span class="m-subj-name">${shortenSubjectName(s)}</span><span class="m-subj-val">${val}</span></div>`;
+          });
+          mobileCards += `<div class="m-card">
+            <div class="m-card-head">
+              <div><div class="m-card-name">${i + 1}. ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
+              <div class="m-card-total"><span class="num" style="font-size:13px">${overallInfo.label}</span><span class="lbl">التقدير العام</span></div>
+            </div>
+            <div class="m-subj-grid">${subjHtml}</div>
+          </div>`;
+        });
+
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`كشف تقديرات طلاب الفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table grades-table">
                 ${colgroup}
                 ${thead}
                 ${tbody}
               </table>
             </div>
+            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`كشف التقديرات - فصل (${clsName}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -1763,10 +2145,27 @@
         });
         tbody += '</tbody>';
 
+        let mobileCards = `<div class="m-section-title">ضعاف مادة: ${subj}</div>`;
+        if (weakList.length === 0) {
+          mobileCards += `<div class="m-card text-center text-emerald-700 font-bold">لا يوجد طلاب ضعاف في هذه المادة</div>`;
+        }
+        weakList.forEach((w, i) => {
+          mobileCards += `<div class="m-card">
+            <div class="m-card-head">
+              <div><div class="m-card-name">${i + 1}. ${w.name}</div><div class="m-card-meta">فصل ${w.className}</div></div>
+              <div class="m-card-total"><span class="num" style="color:#dc2626">${w.percent.toFixed(1)}%</span><span class="lbl">النسبة</span></div>
+            </div>
+            <div class="m-subj-grid">
+              <div class="m-subj-item weak"><span class="m-subj-name">الدرجة</span><span class="m-subj-val">${w.score} / ${w.max}</span></div>
+              <div class="m-subj-item weak"><span class="m-subj-name">الفارق عن السقف</span><span class="m-subj-val" dir="ltr">${w.diff.toFixed(1)}%</span></div>
+            </div>
+          </div>`;
+        });
+
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`تقرير الطلاب الضعاف - مادة: ${subj}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table weak-table">
                 <colgroup>
                   <col style="width: 5%;" />
@@ -1791,6 +2190,7 @@
                 ${tbody}
               </table>
             </div>
+            <div class="mobile-cards no-print">${mobileCards}</div>
             ${buildFooterHTML(`الطلاب الضعاف (${subj}) - صفحة ${idx + 1} من ${totalPages}`)}
           </div>
         `;
@@ -1843,7 +2243,7 @@
         html += `
           <div class="sheet-page">
             ${buildHeaderHTML(`إحصائيات التقديرات لفصل: ${clsName}`)}
-            <div class="overflow-x-auto table-wrapper">
+            <div class="overflow-x-auto table-wrapper desktop-only-table">
               <table class="report-table stats-table">
                 <colgroup>
                   <col style="width: 5%;" />
@@ -2097,7 +2497,7 @@
           <div class="bg-moe text-white font-extrabold text-sm text-center py-2 rounded-t-lg">
             العشرة الأوائل على مستوى الصف / المدرسة
           </div>
-          <div class="overflow-x-auto table-wrapper">
+          <div class="overflow-x-auto table-wrapper desktop-only-table">
             <table class="report-table top-table">
               <colgroup>
                 <col style="width: 8%;" />
@@ -2119,6 +2519,19 @@
               </thead>
               <tbody>${top10Rows}</tbody>
             </table>
+          </div>
+          <div class="mobile-cards no-print">
+            <div class="m-section-title">العشرة الأوائل على المدرسة</div>
+            ${top10.map((st, i) => {
+              const gInfo = getGradeInfo(st.overallPercent, appState.threshold);
+              return `<div class="m-card">
+                <div class="m-card-head">
+                  <div><div class="m-card-name">${renderRankBadge(i + 1)} ${st.name}</div><div class="m-card-meta">${st.className}</div></div>
+                  <div class="m-card-total"><span class="num">${st.overallPercent.toFixed(1)}%</span><span class="lbl">${gInfo.label}</span></div>
+                </div>
+                <div class="m-subj-item"><span class="m-subj-name">المجموع</span><span class="m-subj-val">${st.totalScore}</span></div>
+              </div>`;
+            }).join('')}
           </div>
           ${buildFooterHTML(`لوحة الشرف - صفحة 1 من ${totalPages}`)}
         </div>
@@ -2252,22 +2665,34 @@
     document.addEventListener('DOMContentLoaded', () => {
       loadAllLocally();
 
+      document.getElementById('saveCounselorWelcomeBtn')?.addEventListener('click', saveCounselorWelcomeName);
+      document.getElementById('counselorWelcomeInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveCounselorWelcomeName();
+      });
+
       document.getElementById('closeStatusBtn')?.addEventListener('click', () => {
         document.getElementById('statusBanner').classList.add('hidden');
       });
 
-      // رفع ملف إكسل
+      // رفع ملف إكسل أو PDF
       document.getElementById('excelFileInput')?.addEventListener('change', (event) => {
         const file = event.target.files?.[0];
         if (!file) return;
 
+        if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+          showStatus('استيراد PDF مُعطّل حالياً لضمان دقة الدرجات. يُرجى تصدير الملف من نور بصيغة Excel (.xlsx) ثم استيراده.', 'error');
+          event.target.value = '';
+          return;
+        }
+
+        showStatus('جاري قراءة ملف الإكسل...', 'info');
+
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
           try {
             const data = new Uint8Array(e.target.result);
             const workbook = XLSX.read(data, { type: 'array' });
             const parsed = parseNoorWorkbook(workbook);
-
             if (!parsed || parsed.students.length === 0) {
               showStatus('لم يتم العثور على بيانات طلاب متوافقة مع صيغة نور داخل الملف.', 'error');
               return;
@@ -2278,15 +2703,42 @@
             appState.classes = parsed.classes;
             appState.reportType = parsed.reportType || 'period';
             if (parsed.gradeLabel) appState.meta.gradeLabel = parsed.gradeLabel;
+
+            const prevSchool = (appState.settings.schoolName || '').trim();
+            if (parsed.eduAdmin) appState.settings.eduAdmin = parsed.eduAdmin;
+            if (parsed.schoolName) {
+              const schoolChanged = prevSchool && parsed.schoolName.trim() !== prevSchool;
+              appState.settings.schoolName = parsed.schoolName;
+              if (schoolChanged) appState.settings.counselorName = '';
+            }
+            if (parsed.eduAdmin || parsed.schoolName) saveSettingsLocally();
+
             saveDataLocally();
             applySettingsToUI();
             showDashboard();
             renderAllReports();
+            maybePromptCounselorName();
+
+            reportUsageToSheet(
+              parsed.eduAdmin || appState.settings.eduAdmin,
+              parsed.schoolName || appState.settings.schoolName,
+              parsed.reportType
+            );
+
             const typeLabel = parsed.reportType === 'semester' ? 'كشف درجات الفصل النهائي' : 'إشعار فترة';
-            showStatus(`تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`, 'success');
+            let msg = `تم استيراد (${typeLabel}): ${parsed.students.length} طالباً و${parsed.classes.length} فصول و${parsed.subjects.length} مواد بنجاح.`;
+            if (parsed.skipped && parsed.skipped.length) {
+              const details = parsed.skipped
+                .slice(0, 5)
+                .map((s) => `${s.name} (${s.reason})`)
+                .join('؛ ');
+              const more = parsed.skipped.length > 5 ? ` وغيرها ${parsed.skipped.length - 5}` : '';
+              msg += ` — تُخطّي ${parsed.skipped.length} بدون درجات: ${details}${more}`;
+            }
+            showStatus(msg, parsed.skipped && parsed.skipped.length ? 'info' : 'success');
           } catch (err) {
             console.error(err);
-            showStatus('حدث خطأ أثناء قراءة ملف الإكسل. يرجى التأكد من سلامة الملف.', 'error');
+            showStatus('حدث خطأ أثناء قراءة الملف. يرجى التأكد من سلامة الملف أو صيغته.', 'error');
           } finally {
             event.target.value = '';
           }
