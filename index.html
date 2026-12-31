@@ -947,6 +947,37 @@
       return `${shortGrade}/${num}`;
     }
 
+    // فرز الفصول: أول/1 ثم أول/2 ... ثم ثاني/1 ... ثم ثالث/1
+    function compareClassLabels(a, b) {
+      const gradeRank = (label) => {
+        const g = String(label || '');
+        if (/أول|اول|الأول|الاول/.test(g)) return 1;
+        if (/ثاني|الثاني/.test(g)) return 2;
+        if (/ثالث|الثالث/.test(g)) return 3;
+        if (/رابع|الرابع/.test(g)) return 4;
+        if (/خامس|الخامس/.test(g)) return 5;
+        if (/سادس|السادس/.test(g)) return 6;
+        return 99;
+      };
+      const classNum = (label) => {
+        const m = String(label || '').match(/(\d+)\s*$/);
+        return m ? parseInt(m[1], 10) : 0;
+      };
+      const rankDiff = gradeRank(a) - gradeRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      const numDiff = classNum(a) - classNum(b);
+      if (numDiff !== 0) return numDiff;
+      return String(a).localeCompare(String(b), 'ar', { numeric: true });
+    }
+
+    function sortStudentsByClass(students) {
+      return [...students].sort((a, b) => {
+        const clsDiff = compareClassLabels(a.className, b.className);
+        if (clsDiff !== 0) return clsDiff;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'ar');
+      });
+    }
+
     function getGradeInfo(percent, threshold = appState.threshold) {
       if (percent < threshold) {
         return { key: 'weak', label: 'ضعيف', className: 'grade-weak' };
@@ -1110,9 +1141,9 @@
         .filter(Boolean);
 
       return {
-        students: normalizedStudents,
+        students: sortStudentsByClass(normalizedStudents),
         subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
-        classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
+        classes: Array.from(classesSet).sort(compareClassLabels)
       };
     }
 
@@ -1792,6 +1823,7 @@
         .replace(/Ϳ/g, 'لله')
         .replace(/˰/g, '')
         .replace(/الاكلبي(?=\s|$)/g, 'الأكلبي')
+        .replace(/النجيدو(?=\s|$)/g, 'النجيدي')
         .replace(/مرزو(?!ق)/g, 'مرزوق')
         .replace(/الهوتن/g, 'الهوتة')
         .replace(/المطريى/g, 'المطيري')
@@ -2057,7 +2089,7 @@
         students.push(parsed); classesSet.add(parsed.className);
         Object.keys(parsed.subjects).forEach(s=>subjectsSet.add(s));
       }
-      return {students,subjects:Array.from(subjectsSet),classes:Array.from(classesSet),reportType:reportType||'period',
+      return {students:sortStudentsByClass(students),subjects:Array.from(subjectsSet),classes:Array.from(classesSet).sort(compareClassLabels),reportType:reportType||'period',
         gradeLabel:'الأول الثانوي',eduAdmin:'',schoolName:detectedSchoolName,skipped,pageCount:pdf.numPages};
     }
     function parseNoorWorkbook(workbook) {
@@ -2102,9 +2134,9 @@
       });
 
       return {
-        students,
+        students: sortStudentsByClass(students),
         subjects: Array.from(subjectsSet).sort((a, b) => a.localeCompare(b, 'ar')),
-        classes: Array.from(classesSet).sort((a, b) => a.localeCompare(b, 'ar', { numeric: true })),
+        classes: Array.from(classesSet).sort(compareClassLabels),
         reportType: detectedType,
         gradeLabel: detectedGrade || DEFAULT_META.gradeLabel,
         eduAdmin: detectedEduAdmin,
@@ -2461,7 +2493,7 @@
         });
 
         weakList.sort((a, b) => {
-          const clsCmp = a.className.localeCompare(b.className, 'ar', { numeric: true });
+          const clsCmp = compareClassLabels(a.className, b.className);
           if (clsCmp !== 0) return clsCmp;
           return a.percent - b.percent;
         });
